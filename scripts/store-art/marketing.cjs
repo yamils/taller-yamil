@@ -17,7 +17,7 @@ const logoCard = (w) => `<div style="width:${w}px;background:#fff7e8;border:6px 
 const shot = (n) => b64(`docs/prensa/capturas/${n}.jpg`, 'image/jpeg');
 const out = R + 'docs/prensa/';
 // printed pieces carry the QR of the stable page in public/app.html (same as QR_URL in src/share.ts)
-const QR_URL = 'https://yamils.github.io/sparks-claude/app.html';
+const QR_URL = 'https://yamils.github.io/taller-yamil/app.html';
 const jobs = [
   ['poster.png', 1240, 1754, `<body style="background:#ff8c42;padding:60px;display:flex;flex-direction:column;justify-content:space-between;gap:30px;align-items:center;height:1754px;text-align:center">
    ${logoCard(720)}

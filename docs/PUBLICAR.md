@@ -49,14 +49,14 @@ base64 -w0 taller-subida.jks > clave-base64.txt     # Mac: base64 -i taller-subi
 
 | Formulario | Qué responder |
 |---|---|
-| Política de privacidad | `https://yamils.github.io/sparks-claude/privacidad.html` |
+| Política de privacidad | `https://yamils.github.io/taller-yamil/privacidad.html` |
 | Acceso a la app | Toda la funcionalidad está disponible sin restricciones |
 | Anuncios | No, mi app no tiene anuncios |
 | Clasificación del contenido | Correo `hola@yamilsantoro.com`, categoría Juego. Sin violencia, miedo, sexo, lenguaje fuerte, drogas, apuestas ni compras. Sin chat ni contenido compartido entre usuarios. Ubicación: no. |
 | Público objetivo | Marcar 6-8, 9-12, 13-15, 16-17 y 18+. Si pregunta si atrae a chicos: sí. Así entra al programa **Familias**, que el juego ya cumple (sin anuncios, sin compras, sin datos). |
 | Seguridad de los datos | No recolecta ni comparte datos. Si después activás Play Juegos, actualizalo según la sección 3.1. |
 | Apps gubernamentales, financieras, de salud o de noticias | No |
-| Categoría y contacto | Juego › **Educativos**; correo `hola@yamilsantoro.com`; sitio `https://yamils.github.io/sparks-claude/` |
+| Categoría y contacto | Juego › **Educativos**; correo `hola@yamilsantoro.com`; sitio `https://yamils.github.io/taller-yamil/` |
 
 ### Paso 5. Ficha de la tienda
 
@@ -236,7 +236,7 @@ En la app de Android, un adulto puede guardar el avance de todos los jugadores d
 - Portada del tráiler: `portada-video.png`.
 - Las capturas sin títulos están en `docs/prensa/capturas/`.
 
-**Política de privacidad**: `https://yamils.github.io/sparks-claude/privacidad.html` (ya publicada, con el correo de contacto).
+**Política de privacidad**: `https://yamils.github.io/taller-yamil/privacidad.html` (ya publicada, con el correo de contacto).
 
 **Cuestionarios de la tienda**: clasificación de contenido (sin violencia ni compras), seguridad de los datos ("no se recolectan datos") y público objetivo.
 

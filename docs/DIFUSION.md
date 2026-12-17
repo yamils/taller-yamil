@@ -15,7 +15,7 @@ Todo respeta las reglas de Google Play para juegos que incluyen chicos: comparti
 ## Fuera del juego
 
 - **Tráiler** (`docs/store/video/`): 30 s de partidas reales, horizontal y vertical. Sumale música libre de derechos antes de publicarlo (por ejemplo de la Biblioteca de audio de YouTube). El horizontal sube a YouTube y su enlace va en la ficha de Google Play («Video promocional»).
-- **Guía para docentes**: https://yamils.github.io/sparks-claude/docentes.html (también en `docs/imprimibles/guia-para-docentes.pdf`). Contenidos por mundo, una clase de 40 minutos y los imprimibles.
+- **Guía para docentes**: https://yamils.github.io/taller-yamil/docentes.html (también en `docs/imprimibles/guia-para-docentes.pdf`). Contenidos por mundo, una clase de 40 minutos y los imprimibles.
 - **Imprimibles** (cuaderno, diplomas, para colorear, stickers): publicados en el sitio, en `imprimibles/`. Sus QR llevan a `app.html`, que manda los Android a Google Play.
 
 ## Plan de lanzamiento sugerido

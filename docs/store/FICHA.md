@@ -9,7 +9,7 @@ Se cargan en Play Console › *Presencia en Google Play* › *Ficha de Play Stor
 - **Público**: mixto (chicos y adultos) → programa *Diseñado para familias*. Edades: 6–8, 9–12, 13–15, 16–17 y 18+.
 - **Precio**: gratis, sin compras dentro de la app y sin anuncios.
 - **Correo de contacto**: hola@yamilsantoro.com (el mismo de la política de privacidad).
-- **Política de privacidad**: https://yamils.github.io/sparks-claude/privacidad.html
+- **Política de privacidad**: https://yamils.github.io/taller-yamil/privacidad.html
 - **Gráficos**: `docs/store/play/` (ícono, imagen destacada, capturas y portada del video).
 
 ## Español (Latinoamérica) · es-419

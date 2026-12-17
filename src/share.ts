@@ -64,7 +64,7 @@ export function decodeLevel(code: string): CustomLevel | null {
 }
 
 /** The public web version: shared links open there (the Android app can open them too). */
-export const PUBLIC_URL = 'https://yamils.github.io/sparks-claude/';
+export const PUBLIC_URL = 'https://yamils.github.io/taller-yamil/';
 const HASH = '#nivel=';
 
 /** A link that opens the level straight in the game, e.g. https://…/#nivel=eyJu… */

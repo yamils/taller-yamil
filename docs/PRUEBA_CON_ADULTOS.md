@@ -4,7 +4,7 @@ Primera ronda de prueba de **El Taller de Yamil** con grandes. El objetivo es sa
 
 ## Cómo se juega la prueba
 
-- **Dónde**: en el navegador del celular o la tablet, sin instalar nada: <https://yamils.github.io/sparks-claude/> (o escaneando el QR de cualquier imprimible, que lleva a la presentación). Conviene ponerlo **acostado** (horizontal). Desde el menú del navegador se puede "Agregar a la pantalla principal" y queda como una app, que funciona sin internet.
+- **Dónde**: en el navegador del celular o la tablet, sin instalar nada: <https://yamils.github.io/taller-yamil/> (o escaneando el QR de cualquier imprimible, que lleva a la presentación). Conviene ponerlo **acostado** (horizontal). Desde el menú del navegador se puede "Agregar a la pantalla principal" y queda como una app, que funciona sin internet.
 - **Al entrar** el juego pregunta el nombre y **¿Quién va a jugar?**: elegir **Un adulto**. Así las pantallas son más despejadas, las pistas aparecen solo cuando se piden y en el cuaderno se ven las fórmulas de física.
 - **Modo ingeniero**: en la ficha de muchos niveles aparece «🛠️ Modo ingeniero». Es el mismo nivel con piezas de la máquina desarmadas, para quien quiera más desafío. Vale probar los dos.
 - **Para contar algo** (un error, una idea, un nivel injusto): ⚙️ › **Contanos algo**. Se abre un mail con la versión y el tipo de equipo ya escritos; solo falta contar qué pasó. El juego no envía nada solo.
@@ -32,7 +32,7 @@ Primera ronda de prueba de **El Taller de Yamil** con grandes. El objetivo es sa
 
 > ¡Hola! Estoy armando **El Taller de Yamil**, un juego de inventos y física para chicos (y grandes). Antes de lanzarlo me ayudaría mucho que lo pruebes 20 minutos y me cuentes qué te pareció, con total sinceridad.
 >
-> 👉 https://yamils.github.io/sparks-claude/
+> 👉 https://yamils.github.io/taller-yamil/
 >
 > Abrilo en el celu o la tablet, **acostado**. Cuando te pregunte quién va a jugar, elegí **"Un adulto"**. No hay que instalar nada ni crear cuentas, y no se guarda ningún dato tuyo.
 >
