@@ -19,7 +19,7 @@ test('a challenge link opens the level for a new family and invites to the app a
 });
 
 test('the win screen offers to challenge another family (through the adult question)', async ({ page }) => {
-  await seed(page, { lang: 'es', contentV: 4, tutorialDone: true, voice: false, scenes: { prologue: true, 'w1-in': true }, profile: { name: 'Clara', mode: 'explorer', onboarded: true }, stars: {}, tries: {} });
+  await seed(page, { lang: 'es', contentV: 1, tutorialDone: true, voice: false, scenes: { prologue: true, 'w1-in': true }, profile: { name: 'Clara', mode: 'explorer', onboarded: true }, stars: {}, tries: {} });
   await page.goto('/?level=w1-3&solution=1');
   await page.locator('.big-go').click();
   await settle(page, 300);

@@ -5,11 +5,11 @@ export type Save = Record<string, unknown>;
 
 const ALL_SCENES = Object.fromEntries(['prologue', ...Array.from({ length: 10 }, (_, i) => `w${i + 1}-in`)].map((id) => [id, true]));
 
-/** A returning player. contentV:4 keeps the "fresh start after the big update" dialog away. */
+/** A returning player. contentV: the current CONTENT_VERSION, so the "fresh start after the big update" dialog stays away. */
 /** the newest "what's new" (src/news.json): seeded players have seen it, so it doesn't cover the screens under test */
 export const NEWS_ID: string = JSON.parse(readFileSync(new URL('../src/news.json', import.meta.url), 'utf8')).releases[0].id;
 export const SEED = (extra: Save = {}): Save => ({
-  lang: 'es', contentV: 4, tutorialDone: true, voice: false, newsSeen: NEWS_ID,
+  lang: 'es', contentV: 1, tutorialDone: true, voice: false, newsSeen: NEWS_ID,
   scenes: ALL_SCENES,
   profile: { name: 'Clara', mode: 'explorer', onboarded: true },
   stars: { 'w1-1': 3, 'w1-2': 2, 'w1-3': 1, 'w1-4': 2, 'w2-1': 1 },

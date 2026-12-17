@@ -262,7 +262,7 @@ Las tomas se pueden grabar con el propio botón **🎬 Grabar** del juego, o con
 - [ ] Revisión de textos en inglés por un hablante nativo.
 - [ ] Prueba en al menos dos tablets Android y un celular.
 - [x] Precio: gratis y completo, sin anuncios ni compras (ver `COMERCIALIZACION.md`). En Play Console se elige «Gratis» y no se puede cambiar a paga después.
-- [ ] **Reinicio a v1.0.** Como en la tienda todavía no hay jugadores con partidas guardadas, la primera publicación en Android arranca todo desde cero:
+- [x] **Reinicio a v1.0.** Como en la tienda todavía no hay jugadores con partidas guardadas, la primera publicación en Android arranca todo desde cero:
   - `CONTENT_VERSION` vuelve a `1` en `src/storage.ts` (sin la oferta de «empezar de nuevo», que solo tiene sentido para quien ya jugaba), y los `contentV` fijos de las pruebas (`grep -rn contentV e2e tests`; las capturas y el tráiler lo toman solos) pasan a `1`.
   - `version` `1.0.0` en `package.json` y `versionName "1.0.0"` en `android/app/build.gradle`. El `versionCode` no hace falta tocarlo: lo pone GitHub (número de corrida) y a Play solo le importa que suba.
   - `src/news.json` queda con una sola entrada: la de la versión 1.0.

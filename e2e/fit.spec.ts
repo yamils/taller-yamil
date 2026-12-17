@@ -91,7 +91,7 @@ async function openWithSibling(page: Page, path = '/', extra: Save = {}) {
     if (sessionStorage.getItem('e2e.sib')) return;
     sessionStorage.setItem('e2e.sib', '1');
     localStorage.setItem('chispa.players.v1', JSON.stringify({ current: 'p1', ids: ['p1', 'p2'] }));
-    localStorage.setItem('chispa.save.v1:p2', JSON.stringify({ lang: 'es', contentV: 4, tutorialDone: true, profile: { name: 'Benicio', onboarded: true }, stars: { 'w1-1': 2, 'w1-4': 3, 'w1-6': 1 }, parts: { 'w1-1': 3, 'w1-4': 2 } }));
+    localStorage.setItem('chispa.save.v1:p2', JSON.stringify({ lang: 'es', contentV: 1, tutorialDone: true, profile: { name: 'Benicio', onboarded: true }, stars: { 'w1-1': 2, 'w1-4': 3, 'w1-6': 1 }, parts: { 'w1-1': 3, 'w1-4': 2 } }));
     localStorage.setItem('chispa.device.v1', JSON.stringify({ siblings: true }));
   });
   await page.goto(path);

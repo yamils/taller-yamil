@@ -9,7 +9,7 @@ import type { CustomLevel, Lang } from './core/types';
  * levels, reordering, rebalancing). Players with progress are then offered a fresh start
  * (keeping their name, settings and shop items) so they can enjoy everything from the beginning.
  */
-export const CONTENT_VERSION = 4;
+export const CONTENT_VERSION = 1;
 
 export interface SaveData {
   v: 1;
