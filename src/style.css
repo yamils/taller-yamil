@@ -1095,7 +1095,10 @@ body.a11y-cb .btn.danger { background: #d55e00; }
 .predict.calm { animation: none; }
 .predict-head { display: flex; gap: 8px; align-items: center; flex: 1 1 auto; min-width: 0; }
 .predict-head .mascot svg { width: 40px; height: 40px; }
-.predict-head strong { display: block; font-family: var(--font-display); font-size: 20px; line-height: 1.05; white-space: nowrap; }
+/* the text column may shrink and the title wraps when it must ("Naranja, ¿va a funcionar?" in a font a bit wider
+   than ours), so it never runs under the buttons */
+.predict-head > div:last-child { min-width: 0; }
+.predict-head strong { display: block; font-family: var(--font-display); font-size: 20px; line-height: 1.05; text-wrap: balance; }
 .predict-head span { display: block; font-weight: 700; color: var(--muted); font-size: 13px; line-height: 1.15; }
 .predict-choices { display: flex; gap: 8px; flex: none; justify-content: flex-end; }
 .predict-choices .btn { flex-direction: row; gap: 6px; min-height: 48px; font-size: 16px; padding: 4px 12px; line-height: 1.1; white-space: nowrap; }
