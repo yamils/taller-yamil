@@ -1376,7 +1376,9 @@ body.adult .story-mascot svg, body.adult .wb-chispa svg { animation: none; }
 .modal { position: relative; }
 .modal-x { position: absolute; top: 8px; right: 8px; z-index: 2; }
 /* the run didn't make it: the stop button turns into "Ajustar" and pulses */
-.btn.play.stopping.retry { background: var(--primary); animation: hintpulse 1.4s ease-in-out infinite; }
+.btn.play.stopping.retry { background: var(--primary); animation: hintpulse 1.4s ease-in-out infinite;
+  /* it sits in the bottom-right corner: the pulse grows inwards, never past the screen's edge */
+  transform-origin: 100% 100%; }
 /* the bolt's outline and glow reach above Chispa's drawing area: never cut them */
 svg.chispa { overflow: visible; }
 
