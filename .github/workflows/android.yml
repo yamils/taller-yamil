@@ -37,6 +37,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          # keeps Gradle's downloads between runs: fewer requests to Maven Central, which answers 429 when busy
+          cache: gradle
+          cache-dependency-path: |
+            android/**/*.gradle*
+            android/**/gradle-wrapper.properties
       - run: npm ci
       - name: Compilar el juego y copiarlo a la app
         run: npm run android:sync
