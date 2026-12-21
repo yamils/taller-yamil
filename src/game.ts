@@ -22,6 +22,7 @@ import { chispa, personalize } from './chispa';
 import { track } from './achievements';
 import { speak } from './voice';
 import { CLUES } from './levels/clues';
+import { LEVELS } from './levels';
 import { fitPanel } from './ui/fit';
 import { SKIP_TRIES, inDuo, isAdult, save, store } from './storage';
 import { partsLimit, winTime, type Challenge } from './core/challenge';
@@ -175,6 +176,10 @@ export class GameView {
   private now = 0;
   private coachEl!: HTMLElement;
   private coachIdx = -1;
+  /** the part card was opened by resting the mouse on a toolbox part (it closes when the mouse leaves) */
+  private infoFromHover = false;
+  /** the plank's length when the "stretch" step showed up (null: not shown yet) */
+  private coachStretchFrom: number | null = null;
   private runPops = 0;
   private runBoings = 0;
   private runDominoes = 0;
@@ -582,6 +587,10 @@ export class GameView {
 
   private openInfoCard(t: PartType, rect: DOMRect) {
     this.closeInfoCard();
+    this.infoFromHover = false;
+    if (!store().seen[`pt:${t}`]) { store().seen[`pt:${t}`] = true; save(); }
+    const tile = this.toolbox.querySelector(`[data-t="${t}"]`);
+    tile?.classList.remove('new'); tile?.querySelector('.newdot')?.remove();
     const m = CATALOG[t];
     const left = this.inventoryLeft(t);
     const count = !Number.isFinite(left) ? T('leftAny') : left <= 0 ? T('leftNone') : left === 1 ? T('leftOne') : T('leftN', { n: String(left) });
@@ -624,6 +633,24 @@ export class GameView {
       store().seen[key] = true;
       save();
       this.showLinkTutorial(kind, item, pair);
+      return;
+    }
+    // the first time a ✨ new part is in the toolbox: how to find out what a part does
+    if (this.o.mode === 'puzzle' && !store().seen.tipNew && this.toolbox.querySelector('.tool.new') && this.bubble.classList.contains('hidden')) {
+      store().seen.tipNew = true;
+      save();
+      this.say(T(matchMedia('(hover: hover) and (pointer: fine)').matches ? 'newPartTipMouse' : 'newPartTipTouch'), 8000);
+      return;
+    }
+    // a link already on the board (part of the level) the first time one of its kind shows up:
+    // Chispa says in a sentence what it does (play testers didn't know what the cable was for)
+    if (this.o.mode !== 'puzzle' || !this.bubble.classList.contains('hidden')) return;
+    for (const q of this.o.level.parts) {
+      const kind = CATALOG[q.t]?.link;
+      if (!kind || store().seen[`lb:${kind}`]) continue;
+      store().seen[`lb:${kind}`] = true;
+      save();
+      this.say(T(kind === 'belt' ? 'linkBoardBelt' : kind === 'cable' ? 'linkBoardCable' : 'linkBoardCord'), 8000);
       return;
     }
   }
@@ -886,19 +913,45 @@ export class GameView {
       : this.o.tools?.length ? this.o.tools.filter((t) => CATALOG[t])
         : TOOLBOX_ORDER.filter((t) => this.o.mode === 'editor' || t !== 'spark');
     if (types.length === 0) this.toolbox.append(h('div', { class: 'empty' }, '—'));
+    // parts the player hasn't used or looked up yet carry a ✨ (play testers didn't know what a new part did):
+    // a part counts as known once it is on the board, its card was opened, or its level is already won
+    const seen = store().seen;
+    const known = (t: PartType) => !!seen[`pt:${t}`];
+    const learn = (t: PartType) => { if (!known(t)) { seen[`pt:${t}`] = true; save(); } };
+    if (this.o.mode === 'puzzle') {
+      // (a part from a level already won is known, also for players whose save predates the ✨)
+      const st = store().stars;
+      for (const lv of LEVELS) if ((st[lv.id] ?? 0) > 0) (Object.keys(lv.inventory) as PartType[]).forEach(learn);
+      this.mine.forEach((p) => learn(p.t));
+    }
+    const markNew = this.o.mode === 'puzzle' && !this.o.coach;
+    const hover = matchMedia('(hover: hover) and (pointer: fine)').matches;
     for (const t of types) {
       const left = this.inventoryLeft(t);
       // its name for screen readers starts with what the tile shows (short name and how many are left)
       const item = h('button', { class: `tool ${left <= 0 ? 'used' : ''}`, 'data-t': t, 'aria-label': `${L(CATALOG[t].short)}${Number.isFinite(left) ? ` ${left}` : ''} · ${L(CATALOG[t].name)}`, title: L(CATALOG[t].name) },
         partIcon(t, 48),
         h('span', { class: 'tlabel' }, L(CATALOG[t].short)),
-        Number.isFinite(left) ? h('span', { class: 'count' }, String(left)) : null);
+        Number.isFinite(left) ? h('span', { class: 'count' }, String(left)) : null,
+        markNew && !known(t) ? h('span', { class: 'newdot', 'aria-hidden': 'true' }, '✨') : null);
+      if (markNew && !known(t)) item.classList.add('new');
       item.addEventListener('pointerdown', (e) => {
+        clearTimeout(hoverTimer);
         // (measured first: starting a drag redraws the toolbox)
         const rect = item.getBoundingClientRect();
         this.startToolDrag(e, t);
         this.armLongPress(e, t, rect);
       });
+      // with a mouse, resting on a part shows what it does (the same card a long press opens)
+      let hoverTimer = 0;
+      if (hover) {
+        item.addEventListener('pointerenter', (e) => {
+          if (e.pointerType !== 'mouse') return;
+          clearTimeout(hoverTimer);
+          hoverTimer = window.setTimeout(() => { if (!this.drag && !this.linking && !this.running) { this.openInfoCard(t, item.getBoundingClientRect()); this.infoFromHover = true; } }, 450);
+        });
+        item.addEventListener('pointerleave', () => { clearTimeout(hoverTimer); if (this.infoFromHover) { this.closeInfoCard(); this.infoFromHover = false; } });
+      }
       this.toolbox.append(item);
     }
     requestAnimationFrame(() => this.updateMore());
@@ -1257,7 +1310,9 @@ export class GameView {
     switch (id) {
       case 'place': return this.mine.length > 0;
       case 'rotate': return this.mine.some(tilted);
-      case 'stretch': return this.mine.some((p) => (p.w ?? 200) > 200);
+      // only once its card was on screen, and a clear stretch: turning with two fingers also
+      // stretches a little, which used to tick this step off before anyone could read it
+      case 'stretch': return this.coachStretchFrom !== null && this.mine.some((p) => (p.w ?? 200) >= this.coachStretchFrom! + 40);
       case 'position': return this.mine.some((p) => tilted(p) && Math.abs(p.x - 260) < 170 && p.y > 220 && p.y < 640);
       case 'play': return this.running;
       case 'watch': return this.won;
@@ -1278,6 +1333,7 @@ export class GameView {
     for (const el of [this.toolbox, this.playBtn, this.canvas]) el.classList.remove('coach-hl');
     const st = steps[this.coachIdx];
     if (!st) { this.coachEl.classList.add('hidden'); return; }
+    if (st.id === 'stretch' && this.coachStretchFrom === null) this.coachStretchFrom = Math.max(200, ...this.mine.map((p) => p.w ?? 200));
     this.coachEl.innerHTML = '';
     this.coachEl.append(h('div', { class: 'mascot', html: chispaSVG(46) }),
       h('div', {}, h('div', { class: 'coach-step' }, T('stepOf', { a: String(this.coachIdx + 1), b: String(steps.length) })), h('p', {}, L(this.gestureMode ? st.gestures : st.menu))));

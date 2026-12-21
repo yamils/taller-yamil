@@ -361,13 +361,16 @@ function toys(c: C, rnd: Rnd) {
     c.fillStyle = mix(col, '#ffd6e8', 0.35); star(c, x, y + 26, 13, 6, 5); c.fill();
     c.lineWidth = 2.5; c.strokeStyle = edge(col, 0.55); c.stroke();
   }
-  // shelves with toys
-  shelf(c, 40, 260, 360); shelf(c, 40, 440, 300); shelf(c, 900, 250, 340); shelf(c, 960, 430, 280);
-  const soft = (col: string) => mix(col, '#ffe6f1', 0.5);
+  // toys in niches sunk into the wall, faded into the wallpaper: a play tester's child took the
+  // old jutting shelves for planks the ball could roll on, so nothing here looks like a ledge
+  c.save(); c.globalAlpha = 0.5;
+  niche(c, 40, 260, 360); niche(c, 40, 440, 300); niche(c, 900, 250, 340); niche(c, 960, 430, 280);
+  const soft = (col: string) => mix(col, '#ffe6f1', 0.6);
   blocks(c, 70, 260, soft); gift(c, 272, 260, 50, soft('#8e7dff'), soft('#ffd166')); top(c, 350, 260, soft('#2ec4b6'));
   rings(c, 110, 440, soft); drum(c, 250, 440, soft);
   rocket(c, 950, 250, soft); blocks(c, 1080, 250, soft); gift(c, 1200, 250, 40, soft('#2ec4b6'), soft('#ef476f'));
   top(c, 1010, 430, soft('#8e7dff')); rings(c, 1140, 430, soft);
+  c.restore();
   // wainscot: a quiet lower wall
   c.fillStyle = '#f6c3da'; c.fillRect(0, 560, W, FY - 560);
   c.fillStyle = '#fbd7e7'; c.fillRect(0, 560, W, 10);
@@ -376,12 +379,12 @@ function toys(c: C, rnd: Rnd) {
   for (let x = 30; x < W; x += 210) { c.beginPath(); c.roundRect(x, 600, 170, 140, 14); c.stroke(); }
   calm(c, '#fbe4ef', 0.35);
 }
-function shelf(c: C, x: number, y: number, w: number) {
-  c.fillStyle = '#d98fb5'; c.beginPath(); c.roundRect(x + 6, y + 6, w, 16, 6); c.fill();
-  c.fillStyle = '#f0b2d0'; c.beginPath(); c.roundRect(x, y, w, 16, 6); c.fill();
-  c.lineWidth = 3; c.strokeStyle = edge('#f0b2d0', 0.7); c.stroke();
-  c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(x + 8, y + 3, w - 16, 3);
-  for (const bx of [x + 30, x + w - 46]) { c.fillStyle = '#d98fb5'; c.beginPath(); c.moveTo(bx, y + 16); c.lineTo(bx + 16, y + 16); c.lineTo(bx + 16, y + 44); c.closePath(); c.fill(); }
+/** A recess in the wall the toys stand in: darker inside, a shadow under its top edge, no ledge sticking out. */
+function niche(c: C, x: number, y: number, w: number) {
+  const top = y - 120;
+  c.fillStyle = '#f3bcd6'; c.beginPath(); c.roundRect(x, top, w, y - top + 8, 18); c.fill();
+  c.fillStyle = 'rgba(176,109,151,.16)'; c.beginPath(); c.roundRect(x, top, w, 16, [18, 18, 0, 0]); c.fill();
+  c.lineWidth = 4; c.strokeStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.roundRect(x - 3, top - 3, w + 6, y - top + 14, 20); c.stroke();
 }
 function blob3d(c: C, path: () => void, fill: string, line: string) {
   c.save(); c.translate(4, 4); path(); c.fillStyle = mix(fill, INK, 0.18); c.fill(); c.restore();

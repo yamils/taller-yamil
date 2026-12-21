@@ -1314,11 +1314,12 @@ function plug(c: C, q: Pt, toward: Pt, live: boolean) {
   const ang = Math.atan2(toward.y - q.y, toward.x - q.x);
   c.save();
   c.translate(q.x, q.y); c.rotate(ang);
-  // the prongs point into the part, the body points along the wire
-  c.fillStyle = '#d5dce6'; c.strokeStyle = INK; c.lineWidth = 2;
-  for (const y of [-3.5, 3.5]) { c.beginPath(); c.rect(-7, y - 1.5, 7, 3); c.fill(); c.stroke(); }
-  rr(c, 0, -6.5, 14, 13, 4); fillStroke(c, live ? '#ffd60a' : '#ef476f', 2.5);
-  c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(3, -4, 8, 2);
+  // plugged in: a round socket on the part and the plug pushed into it, prongs out of sight
+  // (visible prongs read as "unplugged" to players)
+  circle(c, 0, 0, 9); c.fillStyle = '#f4efe6'; c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke();
+  circle(c, 0, 0, 5.5); c.fillStyle = '#3b3352'; c.fill();
+  rr(c, -1, -6, 15, 12, 4); fillStroke(c, live ? '#ffd60a' : '#ef476f', 2.5);
+  c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(3, -3.5, 8, 2);
   c.restore();
 }
 

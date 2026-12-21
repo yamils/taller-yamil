@@ -157,6 +157,10 @@ textarea, input { -webkit-user-select: text; user-select: text; }
   border: 2.5px solid var(--ink); font-weight: 800; font-size: 15px; display: grid; place-items: center; padding: 0 5px;
 }
 .tool.used .count { background: #aaa; }
+/* a part the player hasn't used or looked up yet */
+.tool .newdot { position: absolute; top: -9px; left: -8px; font-size: 18px; line-height: 1; pointer-events: none; animation: newdot 1.6s ease-in-out infinite; }
+@keyframes newdot { 50% { transform: scale(1.2) rotate(12deg); } }
+body.a11y-calm .tool .newdot { animation: none; }
 .picon { pointer-events: none; }
 .controls { display: flex; gap: 8px; align-items: center; }
 .btn.play { min-width: 150px; min-height: 62px; font-size: 22px; background: #06d6a0; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.15); }
