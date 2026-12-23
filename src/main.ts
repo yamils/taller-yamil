@@ -1,3 +1,5 @@
+// first of all: the desktop (Steam) version brings back its save file before anything reads storage
+import { desktopAfterSave, isDesktop } from './desktop';
 // fonts are bundled with the game (offline, nothing requested from third parties); both are SIL OFL
 import '@fontsource/baloo-2/latin-700.css';
 import '@fontsource/baloo-2/latin-800.css';
@@ -97,7 +99,9 @@ if (nativePlatform() === 'android') {
   // optional Play Games cloud save (only if a grown-up turned it on, see src/cloud.ts)
   void import('./cloud').then((c) => { saveHooks.after = c.cloudAfterSave; void c.initCloud(); });
 }
+// the desktop (Steam) version: every save also goes to the file Steam Cloud syncs (src/desktop.ts)
+if (isDesktop()) saveHooks.after = desktopAfterSave;
 (window as any).__back = handleBack; // the e2e tests press Android's Back through this
-if ('serviceWorker' in navigator && import.meta.env.PROD && !isNative()) {
+if ('serviceWorker' in navigator && import.meta.env.PROD && !isNative() && !isDesktop()) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 }

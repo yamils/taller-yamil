@@ -1,0 +1,29 @@
+{
+  "name": "taller-yamil-desktop",
+  "productName": "El Taller de Yamil",
+  "version": "1.0.0",
+  "description": "El Taller de Yamil: Física — versión de escritorio (Steam)",
+  "author": "Yamil Santoro",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "pack:win": "electron-builder --win dir --x64",
+    "pack:linux": "electron-builder --linux dir --x64"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.tallerdeyamil.desktop",
+    "productName": "El Taller de Yamil",
+    "executableName": "TallerDeYamil",
+    "directories": { "output": "out", "buildResources": "build" },
+    "files": ["main.cjs", "preload.cjs", "app/**/*"],
+    "asar": true,
+    "electronLanguages": ["es", "es-419", "en-US", "pt-BR", "fr", "it"],
+    "win": { "icon": "build/icon.png" },
+    "linux": { "icon": "build/icon.png", "category": "Game", "executableName": "TallerDeYamil" }
+  }
+}

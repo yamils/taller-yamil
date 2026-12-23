@@ -1,0 +1,72 @@
+name: Versión de escritorio (Steam)
+
+# Builds the desktop version on GitHub (Electron, see desktop/main.cjs), ready to upload to Steam:
+#  - "taller-steam-windows": the Windows 64-bit folder (TallerDeYamil.exe and its files)
+#  - "taller-steam-linux":   the Linux 64-bit folder (TallerDeYamil), also for the Steam Deck
+# The Linux build is opened and tested before it is kept (desktop/smoke.cjs).
+# Each artifact is a .zip: unzip it and upload the folder's contents as the Steam depot
+# (docs/PUBLICAR_STEAM.md).
+
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths-ignore: ['docs/**', '**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: win
+            folder: win-unpacked
+            artifact: taller-steam-windows
+          - os: ubuntu-latest
+            target: linux
+            folder: linux-unpacked
+            artifact: taller-steam-linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+      - run: npm ci
+      - name: Compilar el juego
+        run: npm run build
+      - name: Copiar el juego a la versión de escritorio
+        run: node -e "require('fs').cpSync('dist','desktop/app',{recursive:true})"
+      - name: Electron
+        working-directory: desktop
+        run: npm ci
+      - name: Armar la carpeta
+        working-directory: desktop
+        run: npm run pack:${{ matrix.target }}
+      - name: Probar que abre, guarda y recupera el progreso
+        if: matrix.target == 'linux'
+        run: xvfb-run -a node desktop/smoke.cjs desktop/out/linux-unpacked/TallerDeYamil
+      - uses: actions/upload-artifact@v7
+        if: matrix.target == 'linux' && always()
+        with:
+          name: taller-steam-smoke
+          path: desktop/smoke.png
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact }}
+          path: desktop/out/${{ matrix.folder }}
+          retention-days: 30
