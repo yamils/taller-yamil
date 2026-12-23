@@ -9,7 +9,7 @@ name: Versión de escritorio (Steam)
 
 on:
   push:
-    branches: [main, 'claude/**']
+    branches: [main]
     paths-ignore: ['docs/**', '**.md']
   workflow_dispatch:
 

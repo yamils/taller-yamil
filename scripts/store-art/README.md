@@ -6,7 +6,8 @@ Se regeneran desde el juego real (con las fuentes y la paleta del juego). Orden:
 2. Copiar esas capturas a `docs/prensa/capturas/` (en JPG).
 3. `node scripts/store-art/captioned.cjs <carpeta> docs/store/play/<idioma> <idioma>` (una vez por idioma): capturas con títulos para Google Play.
 4. `node scripts/store-art/feature.cjs docs/store/art/feature-art.jpg docs/store/play/<idioma>/feature-graphic.png <idioma>`: imagen destacada (dibujo de Canva + el logo de docs/logo).
-5. `node scripts/store-art/marketing.cjs`: póster y publicaciones en `docs/prensa/`. El póster y la publicación para familias llevan el QR.
+5. `node scripts/store-art/steam.cjs <es|en>`: cápsulas y gráficos de biblioteca de Steam en `docs/store/steam/<idioma>/` (dibujo de Canva + logo; el héroe va sin logo).
+6. `node scripts/store-art/marketing.cjs`: póster y publicaciones en `docs/prensa/`. El póster y la publicación para familias llevan el QR.
 
 Los imprimibles (diplomas, cuaderno, colorear, stickers) se arman con `npx vite-node scripts/gen-printables.ts` y también llevan el QR.
 

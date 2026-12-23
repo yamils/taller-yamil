@@ -38,6 +38,7 @@ Pensado para chicos de 7 a 12 años, idealmente jugando con un adulto. Bilingüe
 - **Temporada de fiestas** (1 de diciembre al 6 de enero, sola): nieve en los tableros, gorro navideño para Chispa y tres niveles de fiesta (`src/season.ts`).
 - **Cinco idiomas**: español, inglés, portugués de Brasil, francés e italiano (`docs/GLOSARIO_FR_IT.md`; `tests/languages.test.ts` controla que no falte ningún texto).
 - **Android e iPhone/iPad**: el mismo juego con Capacitor (`android/`, `ios/`; ver `PUBLICAR.md` y `PUBLICAR_IOS.md`).
+- **Computadora (Steam, Windows y Linux/Steam Deck)**: el mismo juego con Electron (`desktop/`; ver `docs/PUBLICAR_STEAM.md`).
 - Funciona en navegador, tablet y celular (mouse y táctil). Es una **PWA instalable** y funciona **sin conexión**.
 - **Privacidad total**: sin cuentas, sin publicidad y sin red. El progreso se guarda en el dispositivo.
 - Sonido y música **sintetizados** en el navegador: no hay audio de terceros que licenciar.
@@ -74,4 +75,4 @@ scripts/        herramientas de diseño de niveles (ver docs/NIVELES.md)
 docs/           diseño del juego y hoja de ruta comercial
 ```
 
-Ver también [docs/PUBLICAR.md](docs/PUBLICAR.md) (camino a la tienda), [docs/PRUEBA_CON_CHICOS.md](docs/PRUEBA_CON_CHICOS.md), [docs/DISENO.md](docs/DISENO.md), [docs/NIVELES.md](docs/NIVELES.md) y [docs/COMERCIALIZACION.md](docs/COMERCIALIZACION.md).
+Ver también [docs/PUBLICAR.md](docs/PUBLICAR.md) (camino a la tienda), [docs/PUBLICAR_STEAM.md](docs/PUBLICAR_STEAM.md) (Steam), [docs/PRUEBA_CON_CHICOS.md](docs/PRUEBA_CON_CHICOS.md), [docs/DISENO.md](docs/DISENO.md), [docs/NIVELES.md](docs/NIVELES.md) y [docs/COMERCIALIZACION.md](docs/COMERCIALIZACION.md).
