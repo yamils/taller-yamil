@@ -28,7 +28,7 @@ import { WEEKLY_STARS, currentWeekly, weekKey, type WeeklyState } from '../weekl
 import { tx } from './extraText';
 import { markNewsSeen, newsDue, newsModal, type NewsTry } from './whatsNew';
 import { backupDue, backupNudge } from './backupNudge';
-import { PUBLIC_URL } from '../share';
+import { PUBLIC_URL } from '../publicUrl';
 import type { VideoFormat } from '../render/videoBrand';
 import { isNative } from '../native';
 import { canRecordVideo } from '../videoSupport';
@@ -390,7 +390,7 @@ export function onboardingScreen(step = 1) {
     const input = h('input', { class: 'nameinput', maxlength: 18, value: s.profile.name, placeholder: T('namePlaceholder'), 'aria-label': T('yourName'), autocomplete: 'off', autocapitalize: 'words', enterkeyhint: 'next' }) as HTMLInputElement;
     const go = () => { s.profile.name = input.value.trim().slice(0, 18); save(); onboardingScreen(2); };
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
-    const el = h('main', { class: 'screen onboard' },
+    const el = h('main', { class: 'screen onboard with-langs' },
       h('div', { class: 'lang-switch' },
         ...LANGS.map(([l, name]) => h('button', { class: `btn small ${getLang() === l ? 'primary' : 'ghost'}`, onclick: () => { s.lang = l; setLang(l); save(); onboardingScreen(1); } }, name))),
       h('div', { class: 'ob-card ob-name' },

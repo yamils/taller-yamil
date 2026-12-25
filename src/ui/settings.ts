@@ -12,7 +12,7 @@ import { speak, voiceAvailable } from '../voice';
 import { buzz, canVibrate } from '../haptics';
 import { applyLook } from './look';
 import { openExternal } from './gate';
-import { PUBLIC_URL } from '../share';
+import { PUBLIC_URL } from '../publicUrl';
 import { confirmBox, h, modal } from './dom';
 import { inGame, titleScreen, tryNews, worldsScreen } from './screens';
 import { newsModal } from './whatsNew';

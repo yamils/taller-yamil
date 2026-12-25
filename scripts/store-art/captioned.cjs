@@ -30,7 +30,23 @@ const TEXT = {
       ['Dicas que fazem pensar', 'A Faísca dá ideias, nunca a resposta'],
       ['110 fases em 10 mundos', 'Grátis · Sem anúncios · Sem internet'],
       ['Experimentos para fazer em casa', 'Cada fase vencida traz um para testar juntos']],
+ // French and Italian follow docs/GLOSARIO_FR_IT.md (Étincelle, Scintilla; tu to the player)
+ fr: [['Construis des inventions folles\u00a0!', 'De la vraie physique, pour petits et grands'],
+      ['Réactions en chaîne', 'Rampes, dominos, trampolines… et tout démarre\u00a0!'],
+      ['Lumière, miroirs et aimants', 'Gravité, énergie, forces et lumière, en jouant'],
+      ['Courroies et câbles que tu relies', 'Engrenages, générateurs et électricité'],
+      ['Des indices qui font réfléchir', 'Étincelle donne des idées, jamais la réponse'],
+      ['110 niveaux dans 10 mondes', 'Gratuit · Sans pub · Sans connexion'],
+      ['Des expériences à faire à la maison', 'Chaque niveau gagné en apporte une à tester ensemble']],
+ it: [['Crea invenzioni pazzesche!', 'Fisica vera, per bambini e grandi'],
+      ['Reazioni a catena', 'Rampe, domino, trampolini… e tutto parte!'],
+      ['Luce, specchi e calamite', 'Gravità, energia, forze e luce, giocando'],
+      ['Cinghie e cavi che colleghi tu', 'Ingranaggi, generatori ed elettricità'],
+      ['Indizi che fanno pensare', 'Scintilla dà idee, mai la risposta'],
+      ['110 livelli in 10 mondi', 'Gratis · Senza pubblicità · Senza internet'],
+      ['Esperimenti da fare a casa', 'Ogni livello vinto ne porta uno da provare insieme']],
 };
+if (!TEXT[lang]) { console.error(`captioned.cjs: no captions for "${lang}" (es, en, pt, fr, it)`); process.exit(1); }
 const P = FILES.map((f, i) => [f, COLORS[i], ...TEXT[lang][i]]);
 (async () => {
   const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 1920, height: 1080 } });

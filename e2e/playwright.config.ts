@@ -6,7 +6,8 @@ import { defineConfig } from '@playwright/test';
 //   npm run e2e -- --project=740x360 one size
 // Locally a preinstalled Chromium can be used without downloading one: PW_CHROMIUM=/path/to/chrome
 const PORT = 5184;
-const LANDSCAPE: [number, number][] = [[740, 360], [915, 412], [844, 390], [1280, 800]];
+// (+ the two tablet shapes most sold: 7–8" Android tablets about 960×600 and 4:3 tablets like the iPad at 1024×768)
+const LANDSCAPE: [number, number][] = [[740, 360], [915, 412], [844, 390], [960, 600], [1024, 768], [1280, 800]];
 // small phones as the browser leaves them (address bar on): the game lays them out at 740×360 or
 // more and lets the browser scale it down (src/ui/viewport.ts), which needs a mobile viewport
 const SMALL: [number, number][] = [[640, 300], [568, 280]];

@@ -348,7 +348,10 @@ body.a11y-calm .tool .newdot { animation: none; }
 
 /* ---------------------------------------------------------------- v2: onboarding */
 .onboard { display: grid; place-items: center; position: relative; }
-.lang-switch { position: absolute; top: 14px; right: 16px; display: flex; gap: 6px; }
+.lang-switch { position: absolute; top: 14px; right: 16px; display: flex; gap: 6px; z-index: 2; }
+/* the name step keeps a strip at the top for the language buttons: on tablets about 600 px tall
+   (1024×600, 960×600) the centred card used to grow up into them and Chispa covered «Español» */
+@media (min-height: 561px) { .screen.onboard.with-langs { padding-top: 64px; } }
 .ob-card { width: min(560px, 100%); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
 .ob-card.wide { width: min(860px, 100%); }
 .speech { background: #fff; border: 4px solid var(--ink); border-radius: 24px; padding: 14px 22px; box-shadow: 0 5px 0 var(--ink); position: relative; }
@@ -1215,7 +1218,7 @@ body.a11y-cb .btn.danger { background: #d55e00; }
 .hero .st:not(.on) { color: rgba(255,255,255,.55); }
 
 /* three big tiles: worlds, notebook, shop */
-.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .tile { position: relative; min-height: 60px; display: flex; align-items: center; justify-content: center; gap: 11px; padding: 6px 8px; font: inherit; cursor: pointer; color: var(--ink);
   background: #fff; border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 5px 0 var(--ink); transition: transform .12s; }
 .tile:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
@@ -1337,6 +1340,13 @@ body.a11y-cb .btn.danger { background: #d55e00; }
   .host-say { font-size: 18px; }
   .host-bubble { padding: 10px 16px; }
   .dedication { font-size: 14px; padding: 4px 14px; }
+}
+/* tablets about 1024 px wide (iPad, 10" Android held sideways): the menu is narrower there, so each
+   tile puts its label under the icon; with bigger buttons (classroom mode) «Tienda» used to be pushed
+   off the right edge */
+@media (min-height: 600px) and (min-width: 1000px) and (max-width: 1199px) {
+  .tile { flex-direction: column; gap: 4px; padding: 8px 6px; }
+  .tile-lb { max-width: 100%; overflow-wrap: anywhere; }
 }
 @media (min-width: 1100px) { .demo-hint { display: block; } }
 

@@ -113,6 +113,29 @@ export async function fitProblems(page: Page): Promise<string[]> {
         out.push(`off-screen <${el.tagName.toLowerCase()} class="${el.className}"> "${label(el)}" at ${Math.round(b.left)},${Math.round(b.top)} ${Math.round(b.width)}x${Math.round(b.height)}`);
       }
     }
+    // every control on the top layer can be tapped: nothing else sits on its middle (a picture of
+    // Chispa grown over the language buttons on 600 px tall tablets once hid «Español»). With a
+    // dialog (or a screen laid over the board, like the notebook) open only its own controls count;
+    // a passing toast does not, nor the guess card of «De a dos», which sits on the board on purpose.
+    const layers = [...document.querySelectorAll<HTMLElement>('.modal, .screen-overlay')].filter((m) => {
+      const r = m.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) return false;
+      const hit = document.elementFromPoint(Math.min(vw - 1, Math.max(0, r.left + r.width / 2)), Math.min(vh - 1, Math.max(0, r.top + r.height / 2)));
+      return !!hit && m.contains(hit); // the one really on top (a notebook opened from the win dialog covers it)
+    });
+    const layer: ParentNode = layers.pop() ?? document;
+    for (const el of layer.querySelectorAll<HTMLElement>('button, input, select')) {
+      const b = el.getBoundingClientRect();
+      if (b.width < 2 || b.height < 2 || el.closest('.hidden,[hidden],[aria-hidden="true"], .pager-track, .toolbox')) continue;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === 'hidden' || Number(cs.opacity) < 0.05 || cs.pointerEvents === 'none' || (el as HTMLButtonElement).disabled) continue;
+      const x = b.left + b.width / 2, y = b.top + b.height / 2;
+      if (x < 0 || y < 0 || x >= vw || y >= vh) continue; // off-screen: reported above
+      const top = document.elementFromPoint(x, y);
+      if (!top || el === top || el.contains(top) || top.contains(el) || top.closest('#toasts, .predict')) continue;
+      const who = top.tagName.toLowerCase() + (typeof (top as HTMLElement).className === 'string' && (top as HTMLElement).className ? `.${(top as HTMLElement).className.split(' ')[0]}` : '');
+      out.push(`covered <${el.tagName.toLowerCase()} class="${el.className}"> "${label(el)}" by <${who}>`);
+    }
     // Chispa is always whole: no box (nor the drawing's own frame) cuts the tip of her bolt
     for (const bolt of document.querySelectorAll<SVGGraphicsElement>('svg.chispa .ch-bolt')) {
       const fill = bolt.getBoundingClientRect();
