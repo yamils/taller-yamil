@@ -172,7 +172,7 @@ Qué revisar en la tablet: que arranque acostado y sin barras arriba ni abajo (d
 
 ### 2.5. Detalles técnicos (para quien mantenga el proyecto)
 
-- `capacitor.config.json`: `appId` **`com.tallerdeyamil.app`**: es el identificador permanente en Google Play y **no se puede cambiar después de la primera subida**. Está igual en `android/app/build.gradle` (`namespace` y `applicationId`), `android/app/src/main/res/values/strings.xml` y el paquete de `MainActivity.java` (`android/app/src/main/java/com/tallerdeyamil/app/`).
+- Nombre de paquete (identificador permanente en Google Play, **no se puede cambiar después de la primera subida**): **`taller.yamil`**, el que quedó registrado en Play Console. Está en `capacitor.config.json` (`appId`), `android/app/build.gradle` (`applicationId`) y `android/app/src/main/res/values/strings.xml`. El código Java sigue en el paquete `com.tallerdeyamil.app` (`namespace` de `build.gradle`, `android/app/src/main/java/com/tallerdeyamil/app/`): es interno y no tiene por qué coincidir. La versión de iPhone conserva su propio identificador, `com.tallerdeyamil.app`.
 - Orientación: `android:screenOrientation="sensorLandscape"` en `AndroidManifest.xml`. Pantalla completa: `MainActivity.java` esconde las barras del sistema.
 - Copias en la nube: `allowBackup="false"` y `res/xml/data_extraction_rules.xml` (en Android 12+ solo se permite pasar los datos de un teléfono a otro directamente, al configurar un equipo nuevo). Para guardar el progreso está la copia de seguridad del juego.
 - Íconos y pantalla de inicio: generados desde `public/icon-512.png` e `icon-maskable-512.png` con `python3 scripts/android-icons.py` (necesita Pillow). Los PNG ya están en el repo; solo hay que volver a correrlo si cambia el ícono.
@@ -213,7 +213,7 @@ En la app de Android, un adulto puede guardar el avance de todos los jugadores d
 
 **Para activarlo:**
 1. Play Console › *Crecer* › *Play Games Services* › *Configuración y administración* › **Crear proyecto de Play Games Services**, vinculado a la app.
-2. En *Credenciales*, crear una credencial de Android con el nombre del paquete `com.tallerdeyamil.app` y la huella SHA-1 de la **clave de firma de apps de Google Play** (Play Console › *Integridad de la app*). Si probás con una versión instalada fuera de Play, sumá también la SHA-1 de esa clave.
+2. En *Credenciales*, crear una credencial de Android con el nombre del paquete `taller.yamil` y la huella SHA-1 de la **clave de firma de apps de Google Play** (Play Console › *Integridad de la app*). Si probás con una versión instalada fuera de Play, sumá también la SHA-1 de esa clave.
 3. En *Propiedades*, activar **Partidas guardadas** (*Saved games*).
 4. Copiar el **ID del proyecto** (un número largo) y cargarlo en GitHub › *Settings* › *Secrets and variables* › *Actions* › pestaña **Variables** con el nombre `PLAY_GAMES_APP_ID`. La siguiente compilación ya lo incluye.
 5. Publicar los cambios de Play Games Services (para probar antes, sumá tu cuenta como *tester* del proyecto).

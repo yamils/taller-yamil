@@ -23,7 +23,7 @@
   // fill in PLAY_URL and Android phones go straight to the store; everyone else gets the
   // presentation page. Nothing is recorded.
   // Empty until the app is live (in a closed test the store page doesn't exist yet). Once it is:
-  // var PLAY_URL = 'https://play.google.com/store/apps/details?id=com.tallerdeyamil.app';
+  // var PLAY_URL = 'https://play.google.com/store/apps/details?id=taller.yamil';
   var PLAY_URL = '';
   var android = /Android/i.test(navigator.userAgent);
   location.replace(PLAY_URL && android ? PLAY_URL : 'presentacion.html');

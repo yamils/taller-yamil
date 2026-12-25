@@ -19,7 +19,7 @@ import { newsModal } from './whatsNew';
 import { tx } from './extraText';
 
 /** The game's page on Google Play (also opens the Play app on Android). */
-const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.tallerdeyamil.app';
+const PLAY_URL = 'https://play.google.com/store/apps/details?id=taller.yamil';
 
 
 // Settings and the families section (loaded the first time one of them opens).
