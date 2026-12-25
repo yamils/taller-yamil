@@ -1218,7 +1218,7 @@ body.a11y-cb .btn.danger { background: #d55e00; }
 .hero .st:not(.on) { color: rgba(255,255,255,.55); }
 
 /* three big tiles: worlds, notebook, shop */
-.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .tile { position: relative; min-height: 60px; display: flex; align-items: center; justify-content: center; gap: 11px; padding: 6px 8px; font: inherit; cursor: pointer; color: var(--ink);
   background: #fff; border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 5px 0 var(--ink); transition: transform .12s; }
 .tile:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
@@ -1340,6 +1340,13 @@ body.a11y-cb .btn.danger { background: #d55e00; }
   .host-say { font-size: 18px; }
   .host-bubble { padding: 10px 16px; }
   .dedication { font-size: 14px; padding: 4px 14px; }
+}
+/* tablets about 1024 px wide (iPad, 10" Android held sideways): the menu is narrower there, so each
+   tile puts its label under the icon; with bigger buttons (classroom mode) «Tienda» used to be pushed
+   off the right edge */
+@media (min-height: 600px) and (min-width: 1000px) and (max-width: 1199px) {
+  .tile { flex-direction: column; gap: 4px; padding: 8px 6px; }
+  .tile-lb { max-width: 100%; overflow-wrap: anywhere; }
 }
 @media (min-width: 1100px) { .demo-hint { display: block; } }
 

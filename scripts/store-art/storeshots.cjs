@@ -13,12 +13,12 @@ const NEWS_ID = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'src
   const ctx = await b.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5 });
   const p = await ctx.newPage();
   await p.goto('http://localhost:5173/');
-  await p.evaluate(([sc, stars, lang, newsSeen]) => { localStorage.setItem('chispa.players.v1', JSON.stringify({ current: 'p1', ids: ['p1'] })); localStorage.setItem('chispa.save.v1:p1', JSON.stringify({ lang, contentV: CONTENT_V, tutorialDone: true, newsSeen, scenes: sc, seen: { 'pg:w4-8': true, 'pg:w9-1': true, 'pg:w1-4': true }, profile: { name: 'Sol', onboarded: true, g: 'a' }, stars, stats: { prevOff: 1 } }));
+  await p.evaluate(([sc, stars, lang, newsSeen, CONTENT_V]) => { localStorage.setItem('chispa.players.v1', JSON.stringify({ current: 'p1', ids: ['p1'] })); localStorage.setItem('chispa.save.v1:p1', JSON.stringify({ lang, contentV: CONTENT_V, tutorialDone: true, newsSeen, scenes: sc, seen: { 'pg:w4-8': true, 'pg:w9-1': true, 'pg:w1-4': true }, profile: { name: 'Sol', onboarded: true, g: 'a' }, stars, stats: { prevOff: 1 } }));
     // a backup reminder was just shown on this device (it would cover the screens)
     localStorage.setItem('chispa.device.v1', JSON.stringify({ backupAskAt: Date.now() }));
     sessionStorage.setItem('chispa.intro', '1');
     // the store shots are for all year: without the holiday season's snow and hat (src/season.ts)
-    sessionStorage.setItem('taller.fiestas', '0'); }, [sc, stars, lang, NEWS_ID]);
+    sessionStorage.setItem('taller.fiestas', '0'); }, [sc, stars, lang, NEWS_ID, CONTENT_V]);
   const shot = async (name) => { await p.screenshot({ path: `${out}/${name}.png` }); console.log(name); };
   await p.goto('http://localhost:5173/'); await p.waitForTimeout(2500); await p.addStyleTag({ content: '.home-foot{visibility:hidden}' }); await shot('01-portada');
   const run = async (id, t, name) => {
