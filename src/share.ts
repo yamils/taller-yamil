@@ -1,6 +1,7 @@
 import { BALL_LAB, CATALOG } from './core/catalog';
 import type { CustomLevel, Placement } from './core/types';
 import { isNameCode, randomNameCode } from './levelNames';
+import { LEVEL_HASH, PUBLIC_URL } from './publicUrl';
 
 const PREFIX = 'CHISPA1:';
 
@@ -63,9 +64,8 @@ export function decodeLevel(code: string): CustomLevel | null {
   }
 }
 
-/** The public web version: shared links open there (the Android app can open them too). */
-export const PUBLIC_URL = 'https://yamils.github.io/taller-yamil/';
-const HASH = '#nivel=';
+export { PUBLIC_URL, QR_URL } from './publicUrl';
+const HASH = LEVEL_HASH;
 
 /** A link that opens the level straight in the game, e.g. https://…/#nivel=eyJu… */
 export const levelLink = (c: CustomLevel) => PUBLIC_URL + HASH + encodeLevel(c).slice(PREFIX.length);
@@ -76,6 +76,3 @@ export function levelFromHash(hash: string): CustomLevel | null | undefined {
   try { return decodeLevel(PREFIX + decodeURIComponent(hash.slice(HASH.length))); } catch { return null; }
 }
 
-/** Where printed QR codes point: a page of ours that forwards to the store or the presentation
- *  (public/app.html), so printed codes keep working whatever the game's final address is. */
-export const QR_URL = `${PUBLIC_URL}app.html`;

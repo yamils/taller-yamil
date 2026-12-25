@@ -2,11 +2,11 @@
 
 Un juego de inventos para aprender física: cada nivel es un problema que se resuelve armando una máquina en cadena con piezas de la vida diaria (rampas, pelotas, trampolines, ventiladores, imanes, balancines, dominós…). Inspirado en el género de puzzles de máquinas de Rube Goldberg, con nombre, personaje, arte, piezas y niveles **100% originales**.
 
-Pensado para chicos de 7 a 12 años, idealmente jugando con un adulto. Bilingüe (español rioplatense e inglés).
+Pensado para chicos de 7 a 12 años, idealmente jugando con un adulto. En cinco idiomas: español rioplatense, inglés, portugués de Brasil, francés e italiano.
 
 ## Qué incluye
 
-- **35 niveles** en 7 mundos, más un **tutorial guiado** obligatorio al empezar con curva de dificultad en serrucho: cada mundo arranca suave con su mecánica nueva y termina más difícil. Cada nivel muestra su dificultad (⚙ de 1 a 5).
+- **113 niveles**: 80 en 10 mundos, 20 relámpago de una sola pieza, una gran final por mundo y 3 de fiestas (ver `docs/JUGABILIDAD.md`), más un **tutorial guiado** al empezar, con curva de dificultad en serrucho: cada mundo arranca suave con su mecánica nueva y termina más difícil. Cada nivel muestra su dificultad (⚙ de 1 a 5). Los primeros 7 mundos son:
   1. *El Patio*: gravedad, rampas, inercia, rozamiento.
   2. *La Juguetería*: rebotes, energía elástica, conservación de la energía.
   3. *El Taller del Viento*: flotación, fuerzas, F = m·a, imanes, circuitos.
@@ -14,6 +14,7 @@ Pensado para chicos de 7 a 12 años, idealmente jugando con un adulto. Bilingüe
   5. *La Feria*: cuerdas, poleas, péndulos, tijeras, cohetes (acción y reacción) y un nivel sin aire.
   6. *El Faro*: flotación, engranajes, polos magnéticos y reflexión de la luz.
   7. *El Laboratorio* (desafíos para expertos y adultos): gravedad de la Luna y de Júpiter, piezas señuelo, varias metas a la vez.
+  8 a 10. *La Mina de Cristal*, *El Observatorio* y *La Torre del Reloj*: la segunda historia, con inventos largos en cadena, luz, polos, vacío y todo junto.
 - **Historia**: Chispa y el Abuelo Yamil, el inventor que la construyó (rulos, anteojos, valija llena de tornillos). En cada mundo se consigue una pieza del Gran Invento que enciende la Fiesta de las Chispas. Las escenas se pueden saltear y repasar desde la tira del Gran Invento, en la pantalla de mundos.
 - **Voz de Chispa**: lee la historia, las fichas, el tutorial y los experimentos con la síntesis de voz del dispositivo (sin conexión).
 - **Inventos e inventor/a**: el juego llama "inventos" a lo que arma el chico y lo trata de inventor o inventora.
@@ -48,7 +49,7 @@ Pensado para chicos de 7 a 12 años, idealmente jugando con un adulto. Bilingüe
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # tests de física y de los 20 niveles
+npm test           # tests de física y de todos los niveles
 npm run build      # versión de producción en dist/
 ```
 
@@ -69,7 +70,7 @@ Atajos útiles en desarrollo (el onboarding aparece la primera vez; se puede reh
 src/core/       motor (sin DOM): simulación, piezas, geometría, tipos
 src/render/     arte vectorial (Canvas) y renderizador
 src/ui/         pantallas, modales, íconos
-src/levels/     datos de los 20 niveles
+src/levels/     datos de los niveles
 src/game.ts     vista de juego: construir, arrastrar, simular
 scripts/        herramientas de diseño de niveles (ver docs/NIVELES.md)
 docs/           diseño del juego y hoja de ruta comercial

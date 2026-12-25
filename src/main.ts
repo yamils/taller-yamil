@@ -15,7 +15,7 @@ import { tx } from './ui/extraText';
 
 const SAVE_FAIL = { es: 'No se pudo guardar el progreso: el dispositivo se quedó sin espacio.', en: 'Progress could not be saved: the device is out of space.', pt: 'Não deu para salvar o progresso: o aparelho está sem espaço.', fr: 'Impossible d’enregistrer la progression : l’appareil n’a plus d’espace.', it: 'Impossibile salvare i progressi: il dispositivo non ha più spazio.' };
 import { chispaSVG } from './render/mascot';
-import { levelFromHash } from './share';
+import { LEVEL_HASH } from './publicUrl';
 import { editorModule } from './ui/lazy';
 import { load, saveFailure, saveHooks, store } from './storage';
 import { loadLevels } from './levels/load';
@@ -84,12 +84,14 @@ if (id) {
     if (dare) setTimeout(() => toast(tx('dareWelcome'), 4500), 600);
   });
 } else {
-  // a level shared as a link (https://…/#nivel=…): offered once the title is up, then the hash is cleared
-  const shared = levelFromHash(location.hash);
-  if (shared !== undefined) history.replaceState(null, '', location.pathname + location.search);
+  // a level shared as a link (https://…/#nivel=…): offered once the title is up, then the hash is cleared.
+  // The code that reads it (share.ts and the parts catalogue) loads only when there is one.
+  const hash = location.hash;
+  const shared = hash.startsWith(LEVEL_HASH) ? import('./share').then((m) => m.levelFromHash(hash)) : null;
+  if (shared) history.replaceState(null, '', location.pathname + location.search);
   playIntro(() => {
     titleScreen();
-    if (shared !== undefined) void editorModule().then((m) => m.receiveSharedLevel(shared));
+    if (shared) void shared.then((lv) => editorModule().then((m) => m.receiveSharedLevel(lv ?? null)));
   });
 }
 

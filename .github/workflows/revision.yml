@@ -1,0 +1,88 @@
+name: Revisión de cambios
+
+# Every pull request (and every push to a branch other than main) runs the same checks as a publish (tests, build and the screen-fit check),
+# so a change can be looked at before it reaches the published game. Nothing is published here.
+# When a change touches the store-art scripts, it also rebuilds the Google Play graphics
+# (screenshots with captions and the feature graphic, in the five languages) as a downloadable
+# artifact "graficos-play" to look at and copy into docs/store/play/.
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: revision-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tests (física y niveles)
+        run: npm test
+      - name: Compilar
+        run: npm run build
+      - name: Instalar Chromium (para el control de pantallas)
+        run: npx playwright install --with-deps chromium
+      - name: Fuente de emojis de Android (Noto Color Emoji), para medir igual que en los celulares
+        run: sudo apt-get install -y fonts-noto-color-emoji
+      - name: Control de pantallas (cada pantalla entra sin scroll)
+        run: npm run e2e
+        env:
+          E2E_SKIP_BUILD: "1"
+      - name: Capturas del control de pantallas (si falló)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-fit-results
+          path: e2e/test-results
+          retention-days: 7
+
+  store-art:
+    # only when the store graphics' scripts change (or by hand from the Actions tab)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: ¿Cambiaron los scripts de los gráficos?
+        id: changed
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "yes=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git fetch --no-tags --depth=1 origin "${{ github.base_ref || 'main' }}"
+          if git diff --name-only FETCH_HEAD HEAD -- scripts/store-art | grep -q .; then echo "yes=1" >> "$GITHUB_OUTPUT"; else echo "yes=0" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v7
+        if: steps.changed.outputs.yes == '1'
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.changed.outputs.yes == '1'
+        run: npm ci
+      - if: steps.changed.outputs.yes == '1'
+        run: npx playwright install --with-deps chromium && sudo apt-get install -y fonts-noto-color-emoji
+      - name: Capturas, títulos e imagen destacada (es, en, pt, fr, it)
+        if: steps.changed.outputs.yes == '1'
+        run: |
+          npx vite --port 5173 --strictPort > /tmp/vite.log 2>&1 &
+          for i in $(seq 60); do curl -sf http://localhost:5173/ > /dev/null && break; sleep 1; done
+          for l in es en pt fr it; do
+            mkdir -p "out/shots/$l" "out/play/$l"
+            node scripts/store-art/storeshots.cjs "out/shots/$l" "$l"
+            node scripts/store-art/captioned.cjs "out/shots/$l" "out/play/$l" "$l"
+            node scripts/store-art/feature.cjs docs/store/art/feature-art.jpg "out/play/$l/feature-graphic.png" "$l"
+          done
+      - uses: actions/upload-artifact@v7
+        if: steps.changed.outputs.yes == '1'
+        with:
+          name: graficos-play
+          path: out/play
+          retention-days: 14

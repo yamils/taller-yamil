@@ -2,7 +2,7 @@
 
 ## 0. Publicar la versión 1.0, paso a paso
 
-El juego, la app de Android, la ficha (es, en, pt-BR), los gráficos y la política de privacidad ya están listos (versión **1.0.0**). Lo que sigue usa tus cuentas, así que lo tiene que hacer una persona. Los nombres de los menús de Play Console cambian seguido: si algo no coincide, buscá el más parecido.
+El juego, la app de Android, la ficha (es, en, pt-BR, fr, it), los gráficos y la política de privacidad ya están listos (versión **1.0.0**). Lo que sigue usa tus cuentas, así que lo tiene que hacer una persona. Los nombres de los menús de Play Console cambian seguido: si algo no coincide, buscá el más parecido.
 
 ### Paso 1. Cuenta de desarrollador de Google Play (una sola vez)
 
@@ -67,7 +67,7 @@ base64 -w0 taller-subida.jks > clave-base64.txt     # Mac: base64 -i taller-subi
    - **Gráfico destacado**: `es/feature-graphic.png`
    - **Capturas de teléfono y de tablet**: las 7 de `es/`
 3. Video (opcional): subí `docs/store/video/trailer-horizontal.mp4` a YouTube (público o no listado) y pegá el enlace.
-4. *Administrar traducciones › Agregar idiomas*: **inglés (EE. UU.)** y **portugués (Brasil)**, cada uno con sus textos de `FICHA.md` y sus gráficos (`en/` y `pt/`).
+4. *Administrar traducciones › Agregar idiomas*: **inglés (EE. UU.)**, **portugués (Brasil)**, **francés (Francia)** e **italiano (Italia)**, cada uno con sus textos de `FICHA.md` y sus gráficos (`en/`, `pt/`, `fr/` e `it/`). Si un idioma queda sin sus propios gráficos, Play muestra los del español.
 
 ### Paso 6. Prueba cerrada
 
