@@ -12,6 +12,7 @@ import { drawLinkIcon, drawPart, drawPendulum, drawSeesaw, drawTie, chispaSVG } 
 import { chispaScene, type ChispaMood } from './render/mascot';
 import { partSkins } from './render/prefs';
 import { ft, type FtKey } from './ui/featureText';
+import { mt } from './ui/moreText';
 import { duoAfterRun, duoBoard, duoGuesser, duoName, duoRefresh } from './ui/duo';
 import { Renderer, gravityTheme, renderPrefs } from './render/renderer';
 import { noteFrame } from './render/prefs';
@@ -31,11 +32,11 @@ import { History, restore, snapshot } from './core/history';
 import { tx } from './ui/extraText';
 import { buzz, buzzFx, type Buzz } from './haptics';
 import { ApproachTracker, PathRecorder, probesOf, type Path, type Pt } from './core/learn';
+import { CHAIN_FX, CHAIN_MOVE_PX, CHAIN_TURN_RAD, fxKey } from './core/measure';
+import { MeasureTools } from './ui/measureTools';
 
 export type Mode = 'puzzle' | 'sandbox' | 'editor';
 
-/** effects that mean "this part just did its thing": they join the chain reaction too */
-const CHAIN_FX = new Set(['press', 'switch', 'pop', 'launch', 'ding', 'fill', 'bloom', 'confetti', 'splash', 'snip', 'flame']);
 
 export interface GameOptions {
   mode: Mode;
@@ -228,6 +229,8 @@ export class GameView {
   private prediction: 'yes' | 'no' | 'maybe' | null = null;
   gravity: number;
   air: number;
+  /** the free workshop's ruler, stopwatch and speedometer (src/ui/measureTools.ts) */
+  private measure: MeasureTools | null = null;
 
   constructor(private o: GameOptions) {
     const lv = o.level;
@@ -254,6 +257,9 @@ export class GameView {
       running: () => this.running,
       won: () => this.won,
       drama: () => ({ k: this.dramaK, on: !!this.drama, z: this.r.view.z }),
+      selected: () => (this.selected ? this.mine.indexOf(this.selected) : -1),
+      measure: () => (this.measure ? { ruler: this.measure.rulerOn, speedo: this.measure.speedoOn, clock: this.measure.clock, distance: this.measure.distance, topSpeed: this.measure.topSpeed } : null),
+      measureLine: (a: { x: number; y: number }, b: { x: number; y: number }) => this.measure?.measure(a, b),
     };
     // each world has its own tune (the sandbox uses the lab's)
     audio.setTheme(o.theme ?? 4);
@@ -306,6 +312,8 @@ export class GameView {
     header.append(this.linkBar);
     this.stageEl = stage;
     if (this.duo) stage.append(this.duo);
+    // the free workshop is also a lab: tools to measure distances, times and speeds
+    if (o.mode === 'sandbox' && !o.tools) this.measure = new MeasureTools({ stage, canvas: this.canvas, toScreen: (x, y) => this.r.toScreen(x, y), toBoard: (x, y) => this.r.toBoard(x, y) });
     // upright phones get the "turn your phone" card from src/ui/rotate.ts (on every screen)
     this.el = h('main', { class: `game mode-${o.mode}` }, header, stage, h('footer', { class: 'gamefoot' }, this.toolWrap, controls));
 
@@ -935,6 +943,8 @@ export class GameView {
         Number.isFinite(left) ? h('span', { class: 'count' }, String(left)) : null,
         markNew && !known(t) ? h('span', { class: 'newdot', 'aria-hidden': 'true' }, '✨') : null);
       if (markNew && !known(t)) item.classList.add('new');
+      // Enter / Space on the focused part, or a gamepad's A (a click with no pointer): it goes on the board
+      item.addEventListener('click', (e) => { if (e.detail === 0) this.placeFromKeys(t); });
       item.addEventListener('pointerdown', (e) => {
         clearTimeout(hoverTimer);
         // (measured first: starting a drag redraws the toolbox)
@@ -1177,6 +1187,7 @@ export class GameView {
     this.closeLinkTutorial();
     this.closeInfoCard();
     this.el.classList.add('running');
+    this.measure?.start();
   }
 
   stop() {
@@ -1192,6 +1203,7 @@ export class GameView {
     this.updateUndo();
     this.renderGoals();
     this.el.classList.remove('running');
+    this.measure?.stop();
   }
 
   /** Playback speed: cycles slow motion → normal → ×1.5 → ×2 (physics is unchanged, only how fast we watch it) */
@@ -1241,8 +1253,9 @@ export class GameView {
       for (const e of this.sim.fx) {
         audio.fx(e); this.r.fx(e);
         buzzFx(e, feel);
-        if (CHAIN_FX.has(e.kind)) { const k = `${e.kind}:${Math.round(e.x / 40)}:${Math.round(e.y / 40)}`; if (!this.chain.has(k)) this.joinChain(k, e.x, e.y); }
+        if (CHAIN_FX.has(e.kind)) { const k = fxKey(e); if (!this.chain.has(k)) this.joinChain(k, e.x, e.y); }
         if (e.kind === 'spark') this.flyStar(e.x, e.y);
+        this.measure?.fx(e.kind);
         if (this.why) this.whyEvent(e.kind, e.power ?? 0);
         if (e.kind === 'pop' && ++this.runPops === 3) track('popsRun', 3, 'max');
         if (e.kind === 'boing' && ++this.runBoings === 5) track('boingsRun', 5, 'max');
@@ -1301,6 +1314,9 @@ export class GameView {
       highlight: !this.running && !this.briefEl && this.now < this.highlightUntil ? this.goalTargets() : undefined,
       link: this.linking && !this.running ? { kind: this.linking.kind, pts: this.linking.pts, finger: this.linking.finger, ok: this.linking.ok, targets: this.linkTargets() } : null,
     }, this.running);
+    this.measure?.frame(this.sim, this.running);
+    // the gamepad's stick moves the selected part (or the link being hooked) instead of the focus
+    this.el.classList.toggle('kb-sel', !this.running && !!(this.selected || this.linking));
     this.raf = requestAnimationFrame((t) => this.frame(t));
   }
 
@@ -1966,6 +1982,86 @@ export class GameView {
     this.haptic('pick');
   }
 
+  // ------------------------------------------------------------ keyboard and gamepad (no mouse, no touch)
+  /**
+   * A part from the toolbox, without a pointer: it lands on a free spot in the middle of what the
+   * board shows, selected, so the arrows (or the gamepad's stick) move it and Q / E turn it.
+   */
+  placeFromKeys(t: PartType) {
+    audio.unlock();
+    if (this.running) this.stop();
+    if (this.inventoryLeft(t) <= 0) { this.partInfo(t); return; }
+    if (CATALOG[t].link) { this.startLink(t); this.keyLinkFocus(1); return; }
+    this.cancelLink(false);
+    const meta = CATALOG[t];
+    const mid = this.r.toBoard(this.canvas.clientWidth / 2, this.canvas.clientHeight / 2);
+    const p: Placement = { t, x: snap(Math.min(BOARD_W - 60, Math.max(60, mid.x))), y: snap(Math.min(FLOOR_Y - 60, Math.max(60, mid.y))) };
+    if (meta.resizable) p.w = meta.resizable.def;
+    if (this.o.mode === 'editor') p.lock = true;
+    // the first free spot around the middle (rings of 40 px)
+    search: for (let ring = 0; ring <= 8; ring++) {
+      for (let k = 0; k < Math.max(1, ring * 8); k++) {
+        const ang = (k / Math.max(1, ring * 8)) * Math.PI * 2;
+        const q = { ...p, x: snap(p.x + Math.cos(ang) * ring * 40), y: snap(p.y + Math.sin(ang) * ring * 40) };
+        if (q.x < 40 || q.x > BOARD_W - 40 || q.y < 40 || q.y > FLOOR_Y - 20) continue;
+        if (placementValid(q, this.all)) { p.x = q.x; p.y = q.y; break search; }
+      }
+    }
+    this.mine.push(p);
+    if (placementValid(p, this.all)) { audio.ui('drop'); this.r.land(p); } else this.leftBad(p);
+    this.select(p);
+    this.changed();
+    // the keys now go to the part (Enter lets go of it instead of taking another one)
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    if (!store().stats.keysTip) { store().stats.keysTip = 1; save(); this.say(mt('keysTip'), 7000); }
+  }
+
+  /** the parts the keys go through with [ and ] (the player's own, in reading order) */
+  private keyParts() {
+    return this.mine.filter((p) => this.canEdit(p) && p.t !== 'spark').sort((a, b) => a.y - b.y || a.x - b.x);
+  }
+
+  private keySelect(dir: 1 | -1) {
+    const list = this.keyParts();
+    if (!list.length) { this.say(mt('keysNothing'), 3000); return; }
+    const i = this.selected ? list.indexOf(this.selected) : -1;
+    const p = list[(i + dir + list.length) % list.length] ?? list[0];
+    this.select(p);
+    audio.ui('click');
+    this.ensureVisible(p);
+  }
+
+  /** while hooking a link with keys: the suitable part the next Enter hooks */
+  private linkKeyTarget: Placement | null = null;
+  private keyLinkFocus(dir: 1 | -1) {
+    const lk = this.linking;
+    if (!lk) return;
+    const list = this.linkTargets().filter((q) => !isLink(q)).sort((a, b) => a.x - b.x || a.y - b.y);
+    if (!list.length) return;
+    const i = this.linkKeyTarget ? list.indexOf(this.linkKeyTarget) : -1;
+    this.linkKeyTarget = list[(i + dir + list.length) % list.length] ?? list[0];
+    const b = { x: this.linkKeyTarget.x, y: this.linkKeyTarget.y };
+    lk.finger = b;
+    lk.ok = this.linkVerdict(this.linkPartAt(b), b).ok;
+    this.ensureVisible(this.linkKeyTarget);
+  }
+
+  /** Enter while hooking a link: the same as tapping the part the keys are on */
+  private keyLinkHook() {
+    const q = this.linkKeyTarget;
+    if (!this.linking || !q) return;
+    const b = { x: q.x, y: q.y };
+    this.linkDown(b);
+    this.linkUp(b, false);
+    if (this.linking) { this.linkKeyTarget = null; this.keyLinkFocus(1); } else this.linkKeyTarget = null;
+  }
+
+  /** a part chosen with the keys that is out of view: the board moves to show it */
+  private ensureVisible(p: Placement) {
+    const vr = this.r.viewRect(), c = this.r.toScreen(p.x, p.y);
+    if (c.x < vr.x || c.x > vr.x + vr.w || c.y < vr.y || c.y > vr.y + vr.h) this.resetView(true);
+  }
+
   // ------------------------------------------------------------ links (belt, cord)
   /**
    * Hooking up a link: drag it from the toolbox onto the first part (or tap the tool and
@@ -2318,9 +2414,22 @@ export class GameView {
 
   private keyHandler(e: KeyboardEvent) {
     if ((e.target as HTMLElement)?.tagName === 'INPUT' || (e.target as HTMLElement)?.tagName === 'SELECT') return;
+    const onButton = (e.target as HTMLElement)?.tagName === 'BUTTON';
     if (e.key === ' ') { e.preventDefault(); this.toggleRun(); return; }
-    if (e.key === 'Escape' && this.linking) { this.cancelLink(); return; }
-    if (e.key === 'Escape' && (this.linkTutEl || this.infoCard)) { this.closeLinkTutorial(); this.closeInfoCard(); return; }
+    if (e.key === 'Escape' && this.linking) { e.preventDefault(); this.cancelLink(); this.linkKeyTarget = null; return; }
+    if (e.key === 'Escape' && (this.linkTutEl || this.infoCard)) { e.preventDefault(); this.closeLinkTutorial(); this.closeInfoCard(); return; }
+    // hooking a link with the keys: arrows or [ ] go through the parts that take it, Enter hooks
+    if (this.linking && !this.running) {
+      if (e.key.startsWith('Arrow') || e.key === '[' || e.key === ']') { e.preventDefault(); this.keyLinkFocus(e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === '[' ? -1 : 1); return; }
+      if (e.key === 'Enter' && !onButton) { e.preventDefault(); this.keyLinkHook(); return; }
+    }
+    if (!this.running && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      // [ and ] (a gamepad's triggers): the previous / next of the player's parts
+      if (e.key === '[' || e.key === ']') { e.preventDefault(); this.keySelect(e.key === '[' ? -1 : 1); return; }
+      // the arrows with nothing selected pick a part first
+      if (e.key.startsWith('Arrow') && !this.selected && !onButton) { e.preventDefault(); this.keySelect(1); return; }
+      if (this.selected && (e.key === 'Escape' || (e.key === 'Enter' && !onButton))) { e.preventDefault(); audio.ui('drop'); this.select(null); return; }
+    }
     // undo / redo: Ctrl/⌘+Z, Ctrl/⌘+Shift+Z, Ctrl+Y
     if ((e.ctrlKey || e.metaKey) && !e.altKey) {
       const k = e.key.toLowerCase();
@@ -2339,6 +2448,14 @@ export class GameView {
     const m = CATALOG[p.t];
     if ((e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); this.removePart(p); }
     else if ((e.key === 'r' || e.key === 'R') && m.rotStep) this.mutate(p, (q) => { q.a = norm((q.a ?? 0) + (e.shiftKey ? -m.rotStep : m.rotStep)); });
+    // Q / E (a gamepad's shoulder buttons): turn left / right
+    else if ((e.key === 'q' || e.key === 'Q' || e.key === 'e' || e.key === 'E') && m.rotStep) this.mutate(p, (q) => { q.a = norm((q.a ?? 0) + (e.key.toLowerCase() === 'q' ? -m.rotStep : m.rotStep)); });
+    // Shift + ← / → (a gamepad's right stick): shorter / longer
+    else if (e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && m.resizable) {
+      e.preventDefault();
+      const r = m.resizable;
+      this.mutate(p, (q) => { q.w = Math.max(r.min, Math.min(r.max, (q.w ?? r.def) + (e.key === 'ArrowRight' ? r.step : -r.step))); });
+    }
     else if (e.key.startsWith('Arrow')) {
       e.preventDefault();
       const d = { ArrowLeft: [-SNAP, 0], ArrowRight: [SNAP, 0], ArrowUp: [0, -SNAP], ArrowDown: [0, SNAP] }[e.key]!;
@@ -2362,6 +2479,7 @@ export class GameView {
     clearTimeout(this.readoutTimer);
     this.closeLinkTutorial();
     this.closeInfoCard();
+    this.measure?.destroy();
     this.cleanup.forEach((f) => f());
   }
 
@@ -2406,8 +2524,8 @@ export class GameView {
       this.lastPos[i] = { x: q.x, y: q.y };
       // a part joins the chain reaction once it has really moved (not a settling wobble)
       if (!this.chain.has(i)) {
-        const turned = Math.abs(inst.main.angle - (this.angle0[i] ??= inst.main.angle)) > 0.35;
-        if ((this.travel[i] ?? 0) > 18 || turned) this.joinChain(i, q.x, q.y);
+        const turned = Math.abs(inst.main.angle - (this.angle0[i] ??= inst.main.angle)) > CHAIN_TURN_RAD;
+        if ((this.travel[i] ?? 0) > CHAIN_MOVE_PX || turned) this.joinChain(i, q.x, q.y);
       }
     });
   }

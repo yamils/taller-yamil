@@ -28,7 +28,7 @@ import './ui/device';
 import { isNative, nativePlatform } from './native';
 import { startWellbeing } from './ui/breaks';
 import { initViewport } from './ui/viewport';
-import { handleBack, initBackButton } from './ui/backButton';
+import { handleBack, initBackButton, initKeys } from './ui/backButton';
 import { initRotate } from './ui/rotate';
 
 const s = load();
@@ -104,6 +104,14 @@ if (nativePlatform() === 'android') {
 // the desktop (Steam) version: every save also goes to the file Steam Cloud syncs (src/desktop.ts)
 if (isDesktop()) saveHooks.after = desktopAfterSave;
 (window as any).__back = handleBack; // the e2e tests press Android's Back through this
+// the keyboard's Escape and Tab, and gamepads (Steam Deck): every screen without touch or mouse.
+// The gamepad's code loads only when one shows up (src/ui/gamepad.ts).
+initKeys();
+if ('getGamepads' in navigator) {
+  const pad = () => void import('./ui/gamepad').then((m) => m.initGamepad());
+  addEventListener('gamepadconnected', pad, { once: true });
+  try { if ([...(navigator.getGamepads() ?? [])].some((g) => g?.connected)) pad(); } catch { /* no gamepads here */ }
+}
 if ('serviceWorker' in navigator && import.meta.env.PROD && !isNative() && !isDesktop()) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 }

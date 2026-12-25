@@ -110,4 +110,8 @@ export interface CustomLevel {
   gravity?: number;
   air?: number;
   updated: number;
+  /** the level as it was when someone won it (see levelSig in src/share.ts): only a level won as it is now can be shared */
+  ok?: string;
+  /** the parts that won it (the author's solution): it travels in the code, so Chispa's ghost part also helps on other people's levels */
+  sol?: Placement[];
 }

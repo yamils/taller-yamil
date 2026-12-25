@@ -1638,3 +1638,35 @@ h1.gname { margin: 0; line-height: inherit; letter-spacing: inherit; }
 /* the small ✕ buttons are drawn at 32 px but take a finger's 48 px (end-user review: kids and parents missed them) */
 .bubble .btn.tiny::after, .modal-x::after, .bk-x::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; }
 .goals .goal.turn { background: #2ec4b6; color: #fff; font-weight: 900; }
+
+/* ---------------------------------------------------------------- measuring tools (free workshop, src/ui/measureTools.ts) */
+.measure-tools { position: absolute; left: 10px; top: 10px; display: flex; gap: 8px; align-items: center; z-index: 4; pointer-events: none; }
+.measure-tools .btn { pointer-events: auto; touch-action: manipulation; background: #fff; opacity: .95; }
+.measure-tools .mt-open { width: 50px; min-width: 50px; height: 50px; min-height: 50px; font-size: 24px; }
+.measure-tools .mt-tools { display: flex; gap: 6px; }
+.measure-tools .mt-btn { width: 46px; min-width: 46px; height: 46px; min-height: 46px; font-size: 22px; }
+.measure-tools .mt-btn.on { background: #ffe08a; box-shadow: inset 0 0 0 3px #f4a100; }
+.measure-tools .mt-clock { min-height: 46px; padding: 0 12px; font-variant-numeric: tabular-nums; font-weight: 800; }
+.measure-tools .mt-clock.stopped { background: #d8f5d0; box-shadow: inset 0 0 0 3px #3a9d23; }
+.ruler-layer { position: absolute; inset: 0; z-index: 3; cursor: crosshair; touch-action: none; }
+.ruler-svg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; overflow: visible; }
+.ruler-svg line { stroke: #2d2347; stroke-width: 4; stroke-dasharray: 10 6; stroke-linecap: round; }
+.ruler-svg circle { fill: #ffb703; stroke: #2d2347; stroke-width: 3; }
+.ruler-label, .speed-tag { position: absolute; left: 0; top: 0; z-index: 4; pointer-events: none; background: #2d2347; color: #fff; font-weight: 800; border-radius: 10px; padding: 3px 9px; font-size: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.speed-tag { background: #e5486b; font-size: 14px; }
+
+/* "Tu invento y el de Chispa" (win screen) */
+.win-ic .emoji-ic { width: auto; height: auto; font-size: 26px; line-height: 1; filter: none; }
+.measures { border-collapse: collapse; margin: 6px auto 4px; font-size: 18px; }
+.measures th, .measures td { padding: 6px 12px; text-align: center; }
+.measures tbody th { text-align: left; font-weight: 700; }
+.measures thead th { font-size: 15px; opacity: .8; }
+.measures .ms-mine { font-weight: 800; background: #fff3c4; border-radius: 8px; }
+.measures-sheet .ms-line { text-align: center; margin: 6px 0 0; }
+
+/* sharing a level that hasn't been won yet asks to win it first */
+.btn.needs-win { opacity: .7; }
+.win-first .mascot { display: flex; justify-content: center; }
+
+/* playing with a gamepad or the keyboard: what has the focus shows clearly (src/ui/gamepad.ts) */
+body.pad :focus, body.pad :focus-visible { outline: 4px solid #ffb703 !important; outline-offset: 3px; box-shadow: 0 0 0 7px rgba(45, 35, 71, .55) !important; }

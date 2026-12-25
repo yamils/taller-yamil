@@ -233,6 +233,18 @@ test.describe('game', () => {
     await expect(page.locator('.modal .win')).toBeVisible();
   });
 
+  // "Tu invento y el de Chispa": three numbers next to Chispa's own solution
+  test('win modal: tu invento y el de Chispa', async ({ page }) => {
+    await open(page, SEED(), '/?level=w1-1&solution=1');
+    await page.locator('.big-go').click();
+    await page.locator('.gamefoot .btn.play').click();
+    await expect(page.locator('.modal .win')).toBeVisible({ timeout: 15_000 });
+    await page.locator('.modal .win .measures-btn').click();
+    await expect(page.locator('.modal .measures-sheet table.measures')).toBeVisible();
+    await expect(page.locator('.modal .measures-sheet tbody tr')).toHaveCount(3);
+    await expectFits(page, 'win modal: tu invento y el de Chispa');
+  });
+
   // "🎬 Repetición" holds watch again / slow motion / record, so the win screen keeps a few big buttons
   test('win modal: más', async ({ page }) => {
     await open(page, SEED(), '/?level=w1-1&solution=1');
@@ -337,6 +349,10 @@ test.describe('game', () => {
     await card.click();
     await expect(page.locator('.game.mode-sandbox')).toBeVisible();
     await expectFits(page, 'sandbox');
+    // the measuring tools, open
+    await page.locator('.measure-tools .mt-open').click();
+    await expect(page.locator('.measure-tools .mt-tools')).toBeVisible();
+    await expectFits(page, 'sandbox, measuring tools');
   });
 });
 
@@ -391,6 +407,20 @@ test.describe('weekly challenge, level creator, shared links', () => {
     await page.locator('.name-picker .np-row').first().locator('.chip').nth(2).click();
     await expect(page.locator('.np-preview')).toContainText('Volcán');
     await expectFits(page, 'level name picker');
+  });
+
+  // a level that was never won can't be shared yet: "win it first", with a button to test it
+  test('my levels: win it before sharing it', async ({ page }) => {
+    await toWorlds(page, { custom: [{ id: 'c1', name: 'n:1-2', goals: [{ type: 'inBasket', target: 'ball' }], parts: [{ t: 'ball', x: 200, y: 100, lock: true }, { t: 'basket', x: 900, y: 600, lock: true }], inventory: { plank: 2 }, updated: 1 }] });
+    await settle(page);
+    const card = page.locator('.world.creator-card');
+    const next = page.locator('.pager-btn').last();
+    for (let i = 0; i < 20 && !(await card.isVisible()) && (await next.isEnabled()); i++) await next.click();
+    await card.click();
+    await expect(page.locator('.mylevel').first()).toBeVisible();
+    await page.locator('.mylevel .btn.needs-win').click();
+    await expect(page.locator('.modal .win-first')).toBeVisible();
+    await expectFits(page, 'win it before sharing it');
   });
 
   test('a shared level link', async ({ page }) => {

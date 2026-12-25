@@ -12,6 +12,7 @@ import type { CustomLevel, LevelData } from '../core/types';
 import type { GameView } from '../game';
 import { L, LANGS, NOUN, T, gendered, getLang, setLang } from '../i18n';
 import { WORLDS } from '../levels/worlds';
+import { COMMUNITY, communityDoneKey, communityLevelId } from '../levels/community';
 import { FLASH, LEVEL_META, metaOfWorld, type LevelMeta } from '../levels/meta';
 import { loadLevels, levelsNow } from '../levels/load';
 import { TUTORIAL, TUTORIAL_STEPS } from '../levels/tutorial';
@@ -20,7 +21,7 @@ import { canFullscreen, canInstall, install, isFullscreen, toggleFullscreen } fr
 import { adultGate, openExternal } from './gate';
 import type { TitleDemo } from './titleDemo';
 import { chispa, personalize } from '../chispa';
-import { SKIP_TRIES, classGroup, inClassroom, nextClassTurn, createPlayer, deletePlayer, freshStart, isAdult, isExpert, keepProgress, listPlayers, needsFreshStartOffer, notePartsUsed, playerName, save, setStars, store, switchPlayer, type AgeGroup, inDuo, setDuo, resumable, setResume } from '../storage';
+import { noteWinTime, SKIP_TRIES, classGroup, inClassroom, nextClassTurn, createPlayer, deletePlayer, freshStart, isAdult, isExpert, keepProgress, listPlayers, needsFreshStartOffer, notePartsUsed, playerName, save, setStars, store, switchPlayer, type AgeGroup, inDuo, setDuo, resumable, setResume } from '../storage';
 import { siblingLineFor } from '../siblings';
 import type { Playground } from '../levels/playgrounds';
 import { CLOCK_PIECES, PIECES, STORY_ORDER } from '../storyMeta';
@@ -43,6 +44,7 @@ import { isOtherWay } from '../core/creative';
 import { buildChallenge, challengeCheck, challengeDraftKey, challengeKey, challengeLevel, winTime, type Challenge, type ChallengeFail } from '../core/challenge';
 import { editorModule, gameModule, loading, notebookModule, settingsModule, shopModule, storyModule } from './lazy';
 import type { NotebookTab } from './notebook';
+import type { WinMeasures } from './measuresSheet';
 
 const app = () => document.getElementById('app')!;
 let current: GameView | null = null;
@@ -512,6 +514,19 @@ function holidayCard() {
       h('div', { class: 'wprog' }, h('span', { class: 'wstars' }, h('span', { html: icon('star') }), ` ${got}/9`))));
 }
 
+function communityCard() {
+  const total = COMMUNITY.reduce((a, c) => a + c.levels.length, 0);
+  const won = COMMUNITY.reduce((a, ch) => a + ch.levels.filter((_, i) => store().seen[communityDoneKey(communityLevelId(ch, i))]).length, 0);
+  return h('button', { class: 'world community-card', style: { '--wc': '#2a9d8f' }, 'aria-label': ft('communityTitle'),
+    onclick: () => void loading(editorModule()).then((m) => m.communityScreen()) },
+    h('div', { class: 'wart' }, h('div', { class: 'thumb sandbox-art community-art', 'aria-hidden': 'true' }, h('span', {}, '🌍'), h('i', {}, '🧩'), h('i', {}, '💌'), h('i', {}, '⭐'))),
+    h('div', { class: 'wbody' },
+      h('div', { class: 'wnum' }, `🌍 ${ft('communityTitle')}`),
+      h('div', { class: 'wname' }, ft('communityName')),
+      h('div', { class: 'wtopic' }, ft('communityTopic')),
+      h('div', { class: 'wprog' }, h('span', { class: 'wstars' }, `${won === total ? '✅' : '▶'} ${won}/${total}`))));
+}
+
 function creatorCard() {
   const free = store().tutorialDone;
   const n = store().custom.length;
@@ -957,6 +972,8 @@ export function worldsScreen() {
   // the holiday season (December 1 to January 6): its three levels, first in line
   if (holidaySeason()) grid.insertBefore(holidayCard(), grid.children[1] ?? null);
   grid.append(weeklyCard(), creatorCard());
+  // levels made by families and chosen by Yamil (only once there is a chapter)
+  if (COMMUNITY.length && store().tutorialDone) grid.append(communityCard());
   // the story so far: the pieces found, and a tap watches the story again (its own screen)
   const strip = h('button', { class: 'gi-strip', title: T('story'), 'aria-label': `${T('story')} · ${T('greatInvention')}`, onclick: () => notebookScreen(() => worldsScreen(), 'story') },
     h('span', { class: 'gi-story' }, uic('scroll'), T('story')),
@@ -1080,8 +1097,11 @@ async function startLevel(lv: LevelData, opts: { custom?: CustomLevel; onBack?: 
       return runs;
     },
     onChange: (mine) => { if (!opts.testing) { store().drafts[draftKey] = mine; save(); } },
-    onWin: (stars) => {
+    onWin: (stars, sim) => {
       if (resumeId) setResume(null);
+      // a custom level that was won (in the editor's test or played) can be shared now, with these parts as its solution
+      const custom = opts.custom;
+      if (custom) void editorModule().then((m) => m.noteCustomWin(custom, g.mine));
       if (opts.tutorial) {
         const first = !store().tutorialDone;
         store().tutorialDone = true; save();
@@ -1094,7 +1114,11 @@ async function startLevel(lv: LevelData, opts: { custom?: CustomLevel; onBack?: 
       const worldWasDone = !opts.custom && !sp && levelsOfWorld(lv.world).every(done);
       const rBefore = rank().i;
       const walletBefore = earned();
-      if (!opts.custom) { setStars(lv.id, stars); notePartsUsed(lv.id, g.partsUsed); }
+      // "Tu invento y el de Chispa": this run's numbers next to the best ones (the best time is new)
+      const before = { parts: store().parts[lv.id], chain: store().chains[lv.id], time: store().times?.[lv.id] };
+      const measures: WinMeasures | null = opts.custom || opts.tutorial || !lv.solution?.length ? null
+        : { parts: g.partsUsed, chain: g.chainLength, time: winTime(sim), best: before };
+      if (!opts.custom) { setStars(lv.id, stars); notePartsUsed(lv.id, g.partsUsed); noteWinTime(lv.id, winTime(sim)); }
       // classroom mode: well done, and the next group takes over
       if (inClassroom() && !opts.testing) { toast(`👥 ${tx('classWin', { n: classGroup() })}`, 3000); nextClassTurn(); }
       const worldNowDone = !opts.custom && !sp && !worldWasDone && levelsOfWorld(lv.world).every(done);
@@ -1115,7 +1139,7 @@ async function startLevel(lv: LevelData, opts: { custom?: CustomLevel; onBack?: 
       const rAfter = rank();
       const gained = earned() - walletBefore;
       winModal(lv, stars, g, opts.custom ? null : sp ? sp.next : LEVELS[LEVELS.indexOf(lv) + 1] ?? null, back, !!opts.testing, tries, worldNowDone, elegant ? par : 0, par,
-        { experiment: firstExperiment, badges, rankUp: rAfter.i > rBefore ? `${rAfter.icon} ${L(rAfter.name)}` : '', gained, otherWay, record },
+        { experiment: firstExperiment, badges, rankUp: rAfter.i > rBefore ? `${rAfter.icon} ${L(rAfter.name)}` : '', gained, otherWay, record, measures },
         worldNowDone && hasScene(`w${lv.world}-out`) ? `w${lv.world}-out` : '');
     },
   });
@@ -1140,7 +1164,7 @@ function specialRewards(lv: LevelData, worldDone: boolean, after: (fn: () => voi
   return out;
 }
 
-function winModal(lv: LevelData, stars: number, g: GameView, next: LevelData | null, back: () => void, testing: boolean, tries: number, worldDone: boolean, elegantPar = 0, _par = 0, unlocks: { experiment: boolean; badges: Achievement[]; rankUp: string; gained?: number; otherWay?: boolean; record?: number } = { experiment: false, badges: [], rankUp: '' }, outro = '') {
+function winModal(lv: LevelData, stars: number, g: GameView, next: LevelData | null, back: () => void, testing: boolean, tries: number, worldDone: boolean, elegantPar = 0, _par = 0, unlocks: { experiment: boolean; badges: Achievement[]; rankUp: string; gained?: number; otherWay?: boolean; record?: number; measures?: WinMeasures | null } = { experiment: false, badges: [], rankUp: '' }, outro = '') {
   let closeModal = () => {};
   // when a world is completed, its story scene plays before leaving the win screen
   const close = () => { closeModal(); };
@@ -1177,7 +1201,7 @@ function winModal(lv: LevelData, stars: number, g: GameView, next: LevelData | n
     !testing && unlocks.experiment && nCh ? chip(uic('rocket'), nCh === 1 ? tx('chipChallenge1') : tx('chipChallengeN', { n: nCh }), 'ch-r', after(() => openLevel(lv)), tx('chipChallengeSub')) : null,
   ].filter((x): x is HTMLElement => !!x).slice(0, 3);
   // one small line at most: the sibling note, or how to get the missing stars
-  const hint = sibling ?? (!testing && stars < 3 ? `⭐ ${T('moreStars')}` : '');
+  const hint = testing ? ft('winFirstDone') : sibling ?? (stars < 3 ? `⭐ ${T('moreStars')}` : '');
   // once, when the first world is done: a line for the grown-ups (recommend or rate, behind the gate)
   const askShare = !testing && worldDone && lv.world === 1 && !store().stats.askShare;
   if (askShare) { store().stats.askShare = 1; save(); }
@@ -1202,6 +1226,9 @@ function winModal(lv: LevelData, stars: number, g: GameView, next: LevelData | n
         testing ? null : iconBtn('share', tx('shareWin'), 'postcard-btn', () => openPostcard(lv, stars, g, true)),
         // the winning run again, slowly, with arrows and a sentence at each thing that happens
         iconBtn('bulb', ft('whyBtn'), 'why-btn', () => { close(); void g.whyReplay(); }),
+        // three numbers of this invention next to Chispa's own (never anyone else's)
+        unlocks.measures ? h('button', { class: 'btn icon round win-ic measures-btn', 'aria-label': ft('measuresBtn'), title: ft('measuresBtn'), 'aria-haspopup': 'dialog', onclick: () => void loading(import('./measuresSheet')).then((m) => m.measuresSheet(lv, unlocks.measures!)) },
+          h('span', { class: 'uic emoji-ic', 'aria-hidden': 'true' }, '📏'), h('span', { class: 'win-ic-l' }, ft('measuresBtn'))) : null,
         iconBtn('clapper', T('moreActions'), 'more-btn', () => moreSheet(lv, g, testing, close), { 'aria-haspopup': 'dialog' })),
       next && !testing ? h('button', { class: 'btn primary win-next', onclick: after(() => levelUnlockedOrWorlds(next)) }, uic('rocket'), T('next')) : null),
   );
