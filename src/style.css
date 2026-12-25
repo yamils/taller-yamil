@@ -244,7 +244,8 @@ body.a11y-calm .tool .newdot { animation: none; }
 .emptybox { text-align: center; padding: 40px; font-size: 20px; font-weight: 700; color: var(--muted); }
 .editor-actions { flex-wrap: nowrap; min-width: 0; }
 /* narrow screens: the save button is just its icon, the name shortens */
-@media (max-width: 960px) { .editor-actions .ed-save .ed-l { display: none; } .editor-actions .lvname { max-width: 150px; } }
+/* (up to 1100 px: on 1024 px tablets a long name like «Volcán de los saltos…» ran over the level's goal) */
+@media (max-width: 1100px) { .editor-actions .ed-save .ed-l { display: none; } .editor-actions .lvname { max-width: 150px; } }
 .lvname { height: 46px; border: 3px solid var(--ink); border-radius: 14px; padding: 0 12px; font-weight: 800; width: auto; max-width: 220px; background: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
 /* the level name picker (editor.ts namePicker): a thing and a flourish, from fixed words */
 .name-picker { display: flex; flex-direction: column; gap: 8px; width: min(680px, 100%); }
