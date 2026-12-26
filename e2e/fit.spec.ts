@@ -192,7 +192,8 @@ test.describe('worlds and levels', () => {
 
   // grown-ups in the easy worlds: a card on the map lets them skip to the hard ones
   test('worlds, adult: skip the easy worlds', async ({ page }) => {
-    await open(page, SEED({ profile: { name: 'Ana', mode: 'explorer', onboarded: true, age: 'adult' } }));
+    // (only the first worlds' story seen: a world whose story was seen stays open)
+    await open(page, SEED({ profile: { name: 'Ana', mode: 'explorer', onboarded: true, age: 'adult' }, scenes: { prologue: true, 'w1-in': true, 'w2-in': true } }));
     await (await titleItem(page, /Mundos|Worlds/i)).click();
     const card = page.locator('.skip-card');
     await expect(card).toBeVisible();
