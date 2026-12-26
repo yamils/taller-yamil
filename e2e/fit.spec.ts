@@ -200,9 +200,9 @@ test.describe('worlds and levels', () => {
     await expect(page.locator('.world.locked:not(.weekly-card)').first()).toBeAttached();
     await expectFits(page, 'worlds (adult, skip card)');
     await card.click();
-    await expect(page.locator('.modal .confirm')).toBeVisible();
+    await expect(page.locator('.modal .skip-ask')).toBeVisible();
     await expectFits(page, 'skip the easy worlds: confirmation');
-    await page.locator('.modal .confirm .btn.primary').click();
+    await page.locator('.modal .skip-ask .btn.primary').click();
     await expect(page.locator('.skip-card')).toHaveCount(0);
     await expect(page.locator('.world.locked:not(.weekly-card)')).toHaveCount(0);
   });

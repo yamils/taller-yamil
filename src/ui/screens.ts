@@ -584,11 +584,15 @@ function finishOnboarding(skip = false) {
 }
 
 /** "Saltear los mundos fáciles" (grown-ups, from the worlds map): every world opens, nothing is lost */
-async function offerSkip() {
-  if (!(await confirmBox(T('skipAsk'), T('skipYes'), T('skipNo'), 'primary'))) return;
-  skipAhead();
-  toast(T('skipDone'));
-  worldsScreen();
+function offerSkip() {
+  let close = () => {};
+  const go = () => { close(); skipAhead(); toast(T('skipDone')); worldsScreen(); };
+  close = modal(h('div', { class: 'panel skip-ask' },
+    h('h3', {}, T('skipAskTitle')),
+    h('p', {}, T('skipAsk')),
+    h('div', { class: 'row end' },
+      h('button', { class: 'btn ghost', onclick: () => close() }, T('skipNo')),
+      h('button', { class: 'btn primary', onclick: go }, T('skipYes')))));
 }
 /** the worlds map offers grown-ups to skip the easy worlds while some world is still closed */
 const skipOffered = () => isAdult() && !inClassroom() && !skippedAhead() && store().tutorialDone && WORLDS.some((w) => !worldUnlocked(w.n));
@@ -1024,7 +1028,7 @@ export function worldsScreen() {
   if (startN === null) startEl = freeCard;
   // grown-ups in the easy worlds: "Saltear los mundos fáciles", right before the world they are on (so it is on the first page they see)
   if (skipOffered()) {
-    const skip = h('button', { class: 'world skip-card', style: { '--wc': '#3d4a8f' }, 'aria-label': T('skipCardName'), onclick: () => void offerSkip() },
+    const skip = h('button', { class: 'world skip-card', style: { '--wc': '#3d4a8f' }, 'aria-label': T('skipCardName'), onclick: () => offerSkip() },
       h('div', { class: 'wart' }, h('div', { class: 'thumb sandbox-art skip-art', 'aria-hidden': 'true' }, h('span', {}, '⏭️'), h('i', {}, '🧪'), h('i', {}, '🔭'), h('i', {}, '🕰️'))),
       h('div', { class: 'wbody' },
         h('div', { class: 'wnum' }, `⏭️ ${T('skipCardTag')}`),
