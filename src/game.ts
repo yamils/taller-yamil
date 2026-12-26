@@ -321,8 +321,9 @@ export class GameView {
     this.stageEl = stage;
     if (this.duo) stage.append(this.duo);
     // the free workshop is also a lab: tools to measure distances, times and speeds
+    // the board's own buttons (draw, pause, measure) sit in the corner row with the zoom buttons
     const tools = h('div', { class: 'stage-tools' });
-    stage.append(tools);
+    this.viewCtl.append(tools);
     const host = { stage, tools, canvas: this.canvas, toScreen: (x: number, y: number) => this.r.toScreen(x, y), toBoard: (x: number, y: number) => this.r.toBoard(x, y) };
     // "Dibujá tu predicción": draw where it will go before starting (levels and the free workshop; not the guided tutorial)
     if ((o.mode === 'puzzle' && !o.coach) || (o.mode === 'sandbox' && !o.tools)) {

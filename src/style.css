@@ -1640,7 +1640,10 @@ h1.gname { margin: 0; line-height: inherit; letter-spacing: inherit; }
 .goals .goal.turn { background: #2ec4b6; color: #fff; font-weight: 900; }
 
 /* ---------------------------------------------------------------- measuring tools (free workshop, src/ui/measureTools.ts) */
-.stage-tools { position: absolute; left: 10px; top: 10px; display: flex; gap: 8px; align-items: center; z-index: 4; pointer-events: none; }
+.stage-tools { display: flex; gap: inherit; align-items: center; pointer-events: none; }
+.stage-tools:empty { display: none; }
+/* paused on the time bar: the bar takes the bottom of the board */
+.game.paused .viewctl { display: none; }
 .stage:has(.briefing) .stage-tools, .game.running .draw-btn { display: none; }
 .stage-tools .draw-btn { pointer-events: auto; touch-action: manipulation; width: 50px; min-width: 50px; height: 50px; min-height: 50px; font-size: 24px; background: #fff; opacity: .95; }
 .stage-tools .draw-btn.on { background: #ffe08a; box-shadow: inset 0 0 0 3px #f4a100; }
@@ -1681,8 +1684,17 @@ body.pad :focus, body.pad :focus-visible { outline: 4px solid #ffb703 !important
 /* "Barra de tiempo": pause the run and move it back and forth (src/ui/timeline.ts) */
 .stage-tools .tl-pause { display: none; pointer-events: auto; touch-action: manipulation; width: 50px; min-width: 50px; height: 50px; min-height: 50px; font-size: 22px; background: #fff; opacity: .95; }
 .game.running .stage-tools .tl-pause { display: inline-flex; }
-.tl-bar { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, .96); border-radius: 16px; padding: 6px 10px; box-shadow: 0 4px 0 rgba(45, 35, 71, .25); width: min(640px, calc(100% - 140px)); }
+.tl-bar { position: absolute; left: 10px; right: 10px; bottom: 10px; margin: 0 auto; max-width: 680px; z-index: 5; display: flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, .96); border-radius: 16px; padding: 6px 10px; box-shadow: 0 4px 0 rgba(45, 35, 71, .25); }
 .tl-bar .tl-slider { flex: 1; min-width: 80px; height: 34px; accent-color: #8e44ff; touch-action: none; }
 .tl-bar .tl-step { width: 44px; min-width: 44px; height: 44px; min-height: 44px; font-size: 20px; }
 .tl-bar .tl-clock { font-weight: 800; font-variant-numeric: tabular-nums; min-width: 4.2em; text-align: center; }
 .tl-bar .tl-go { min-height: 44px; white-space: nowrap; }
+
+@media (max-height: 560px) {
+  .stage-tools .draw-btn, .stage-tools .tl-pause, .measure-tools .mt-open { width: 44px; min-width: 44px; height: 44px; min-height: 44px; font-size: 20px; }
+  .measure-tools .mt-btn { width: 42px; min-width: 42px; height: 42px; min-height: 42px; font-size: 19px; }
+  .measure-tools .mt-clock { min-height: 42px; padding: 0 8px; }
+  .tl-bar { left: 6px; right: 6px; bottom: 6px; gap: 6px; padding: 4px 8px; }
+  .tl-bar .tl-step { width: 40px; min-width: 40px; height: 40px; min-height: 40px; }
+  .tl-bar .tl-go { min-height: 40px; }
+}
