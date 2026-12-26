@@ -76,7 +76,7 @@ export function settingsModal(tab = 0) {
       h('div', { class: 'setting' }, h('span', {}, T('language')),
         (() => {
           const sel = h('select', { class: 'lang-select', 'aria-label': T('language') }, ...LANGS.map(([v, name]) => h('option', { value: v, ...(v === getLang() ? { selected: 'selected' } : {}) }, name))) as HTMLSelectElement;
-          sel.addEventListener('change', () => { s.lang = sel.value as typeof s.lang; setLang(s.lang); save(); rerender(); });
+          sel.addEventListener('change', () => { s.lang = sel.value as typeof s.lang; save(); void setLang(s.lang).then(rerender); });
           return sel;
         })()),
       ageRow(),

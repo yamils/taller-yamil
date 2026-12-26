@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_TEXTS, NOUN } from '../src/i18n';
+import { NOUN } from '../src/i18n';
+import { ALL_TEXTS } from '../src/lang/all';
 import { LEVELS, WORLDS } from '../src/levels';
 import { BRIEFS } from '../src/levels/briefs';
 import { CLUES } from '../src/levels/clues';

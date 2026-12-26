@@ -394,7 +394,7 @@ export function onboardingScreen(step = 1) {
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
     const el = h('main', { class: 'screen onboard with-langs' },
       h('div', { class: 'lang-switch' },
-        ...LANGS.map(([l, name]) => h('button', { class: `btn small ${getLang() === l ? 'primary' : 'ghost'}`, onclick: () => { s.lang = l; setLang(l); save(); onboardingScreen(1); } }, name))),
+        ...LANGS.map(([l, name]) => h('button', { class: `btn small ${getLang() === l ? 'primary' : 'ghost'}`, onclick: () => { s.lang = l; save(); void setLang(l).then(() => onboardingScreen(1)); } }, name))),
       h('div', { class: 'ob-card ob-name' },
         h('div', { class: 'ob-intro' },
           h('div', { class: 'mascot big', html: chispaSVG(140) }),
@@ -557,11 +557,12 @@ function finishOnboarding() {
 /** Re-applies the current player's preferences after switching profiles. */
 function enterPlayer() {
   const s = store();
-  setLang(s.lang);
-  audio.soundOn = s.sound;
-  audio.setMusic(s.music);
-  applyLook();
-  titleScreen();
+  void setLang(s.lang).then(() => {
+    audio.soundOn = s.sound;
+    audio.setMusic(s.music);
+    applyLook();
+    titleScreen();
+  });
 }
 
 export function playersModal() {
