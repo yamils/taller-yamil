@@ -57,6 +57,8 @@ export default defineConfig({
     ...(process.env.REVISION ? [{ name: 'revision', testMatch: /revision\.spec\.ts/, use: { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true } }] : []),
     // recording videos: offered only where the device can (canvas.captureStream + MediaRecorder)
     { name: 'video', testMatch: /video\.spec\.ts/, use: { viewport: { width: 844, height: 390 } } },
+    // no touch, no mouse: keyboard and gamepad (the Steam Deck's screen), and the free workshop's measuring tools
+    { name: 'keys', testMatch: /keys\.spec\.ts/, use: { viewport: { width: 1280, height: 800 } } },
     { name: 'touch', testMatch: /touch\.spec\.ts/, use: { viewport: { width: 844, height: 390 }, hasTouch: true } },
     { name: 'portrait', testMatch: /portrait\.spec\.ts/, use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
     // the offline worker itself (allowed only here)

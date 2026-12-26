@@ -28,3 +28,19 @@ export async function initBackButton() {
     await App.addListener('backButton', () => { if (!handleBack()) void App.minimizeApp(); });
   } catch { /* not in the app */ }
 }
+
+/**
+ * The keyboard without a mouse: Escape works like Android's Back (and a gamepad's B) when the
+ * screen didn't use it, and Tab shows a big focus ring until the mouse or a finger takes over.
+ */
+export function initKeys() {
+  addEventListener('pointerdown', () => document.body.classList.remove('pad'), { capture: true, passive: true });
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Tab') document.body.classList.add('pad');
+    if (e.key !== 'Escape' || e.defaultPrevented || !e.isTrusted) return;
+    const tag = (e.target as HTMLElement)?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    // after every other listener (the game screen uses Escape to let go of a part first)
+    setTimeout(() => { if (!e.defaultPrevented) handleBack(); }, 0);
+  });
+}

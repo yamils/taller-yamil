@@ -43,6 +43,8 @@ export interface SaveData {
   otherWay: Record<string, boolean>;
   /** longest chain reaction of a winning run, per level (a personal record, never compared with anyone) */
   chains: Record<string, number>;
+  /** fastest winning run, per level: seconds until the mission was done (a personal record, never compared with anyone) */
+  times?: Record<string, number>;
   /** "Desafíos extra" won, keyed `${level}/${challenge}` (see core/challenge.ts) */
   challenges: Record<string, boolean>;
   /** achievement id -> unlock time */
@@ -139,6 +141,8 @@ function parse(raw: string | null): SaveData {
   if (!out.otherWay || typeof out.otherWay !== 'object') out.otherWay = {};
   // chain records came later (whole, sensible counts only)
   out.chains = isObj(loaded.chains) ? Object.fromEntries(Object.entries(loaded.chains).filter(([, v]) => validCount(v))) as Record<string, number> : {};
+  // best times came later (seconds, sensible values only)
+  out.times = isObj(loaded.times) ? Object.fromEntries(Object.entries(loaded.times).filter(([, v]) => validTime(v))) as Record<string, number> : {};
   // parts per winning run came later (and only whole, sensible counts are kept)
   out.parts = isObj(loaded.parts) ? Object.fromEntries(Object.entries(loaded.parts).filter(([, v]) => validCount(v))) as Record<string, number> : {};
   // the extra challenges came later
@@ -268,6 +272,18 @@ export function setStars(id: string, stars: number) {
 }
 
 /** A level was won using `n` placed parts: keeps the fewest (used by the sibling comparison). */
+const validTime = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 3600;
+
+/** A winning run's time (seconds until the mission was done): kept when it beats the best one.
+ *  Returns the best time before this run (undefined the first time). */
+export function noteWinTime(id: string, sec: number): number | undefined {
+  if (!validTime(sec)) return undefined;
+  const t = (data.times ??= {});
+  const before = t[id];
+  if (before === undefined || sec < before) { t[id] = Math.round(sec * 10) / 10; save(); }
+  return before;
+}
+
 export function notePartsUsed(id: string, n: number) {
   if (!validCount(n)) return;
   if (data.parts[id] === undefined || n < data.parts[id]) { data.parts[id] = n; save(); }
@@ -366,6 +382,7 @@ export function resetProgress() {
   data.parts = {};
   data.otherWay = {};
   data.chains = {};
+  data.times = {};
   data.challenges = {};
   data.achievements = {};
   data.seen = {};
@@ -428,13 +445,14 @@ export const backupFileName = (d = new Date()) =>
   `taller-de-yamil-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
 
 /** Fields that must be plain objects: anything else (a hand-edited file) falls back to the default. */
-const RECORDS = ['stars', 'drafts', 'tries', 'elegant', 'parts', 'otherWay', 'chains', 'challenges', 'achievements', 'seen', 'tried', 'stats', 'owned', 'skins', 'scenes', 'play', 'ratings'] as const;
+const RECORDS = ['stars', 'drafts', 'tries', 'elegant', 'parts', 'otherWay', 'chains', 'times', 'challenges', 'achievements', 'seen', 'tried', 'stats', 'owned', 'skins', 'scenes', 'play', 'ratings'] as const;
 function sanitize(raw: Record<string, any>): Record<string, any> {
   const out: Record<string, any> = { ...raw };
   for (const k of RECORDS) if (k in out && !isObj(out[k])) delete out[k];
   if (isObj(out.stars)) out.stars = Object.fromEntries(Object.entries(out.stars).filter(([, v]) => typeof v === 'number' && v >= 0 && v <= 3));
   if (isObj(out.parts)) out.parts = Object.fromEntries(Object.entries(out.parts).filter(([, v]) => validCount(v)));
   if (isObj(out.chains)) out.chains = Object.fromEntries(Object.entries(out.chains).filter(([, v]) => validCount(v)));
+  if (isObj(out.times)) out.times = Object.fromEntries(Object.entries(out.times).filter(([, v]) => validTime(v)));
   for (const k of ['profile', 'look', 'a11y', 'wellbeing']) if (k in out && !isObj(out[k])) delete out[k];
   if (isObj(out.profile) && typeof out.profile.name !== 'string') out.profile = { ...out.profile, name: '' };
   if (isObj(out.profile) && out.profile.age !== undefined && out.profile.age !== 'kid' && out.profile.age !== 'adult') { const { age: _drop, ...rest } = out.profile; out.profile = rest; }

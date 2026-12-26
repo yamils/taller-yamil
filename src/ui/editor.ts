@@ -1,10 +1,13 @@
 import { CATALOG, TOOLBOX_ORDER } from '../core/catalog';
-import type { CustomLevel, Goal, LevelData, PartType } from '../core/types';
+import type { CustomLevel, Goal, LevelData, PartType, Placement } from '../core/types';
 import { GameView, goalText, partIcon } from '../game';
 import { L, T } from '../i18n';
 import { chispaSVG } from '../render/mascot';
 import { save, store } from '../storage';
-import { decodeLevel, encodeLevel, levelLink } from '../share';
+import { canShare, decodeLevel, encodeLevel, levelLink, markWon } from '../share';
+import { ft } from './featureText';
+import { mt } from './moreText';
+import { COMMUNITY, communityDoneKey, communityLevelId, type CommunityChapter } from '../levels/community';
 import { tx } from './extraText';
 import { NAME_FLOURISHES, NAME_THINGS, isNameCode, levelName, nameCode, parseNameCode, randomNameCode } from '../levelNames';
 import { getLang } from '../i18n';
@@ -29,7 +32,8 @@ export function myLevelsScreen() {
       h('div', { class: 'row' },
         h('button', { class: 'btn small primary', onclick: () => playLevel(customToLevel(c), { custom: c }) }, `▶ ${T('play')}`),
         h('button', { class: 'btn small', onclick: () => editorScreen(c) }, `✏️ ${T('edit')}`),
-        h('button', { class: 'btn small', onclick: () => shareLevel(c) }, uic('share'), T('share')),
+        // a level can be shared once it was won as it is: nobody gets a level that can't be done
+        h('button', { class: `btn small ${canShare(c) ? '' : 'needs-win'}`, onclick: () => shareLevel(c) }, uic('share'), T('share')),
         h('button', { class: 'btn small danger', 'aria-label': T('delete'), title: T('delete'), onclick: async () => {
           if (await confirmBox(T('confirmDelete'), T('delete'), T('back'))) {
             store().custom = store().custom.filter((x) => x.id !== c.id);
@@ -51,12 +55,39 @@ export function customToLevel(c: CustomLevel): LevelData {
     parts: c.parts.filter((p) => p.lock !== false), inventory: c.inventory, gravity: c.gravity, air: c.air,
     hint: { es: '', en: '' },
     concept: { title: { es: '', en: '' }, text: { es: '', en: '' }, home: { es: '', en: '' } },
+    // the parts that won it, if it was won as it is: Chispa's ghost part can show one of them
+    ...(canShare(c) && c.sol?.length ? { solution: c.sol.map((p) => ({ ...p })) } : {}),
   };
+}
+
+/** A custom level was won (testing it in the editor or playing it): from now on it can be shared, with its solution. */
+export function noteCustomWin(c: CustomLevel, mine: Placement[]) {
+  markWon(c, mine);
+  if (c.id.startsWith('com-')) store().seen[communityDoneKey(c.id)] = true;
+  const stored = store().custom.find((x) => x.id === c.id);
+  if (stored && stored !== c) { stored.ok = c.ok; stored.sol = c.sol?.map((p) => ({ ...p })); }
+  save();
+}
+
+/** "Win it first": the level was never won as it is, so it can't be shared yet. Testing it is one tap away. */
+function winFirst(c: CustomLevel) {
+  let close = () => {};
+  close = modal(h('div', { class: 'confirm win-first' },
+    h('div', { class: 'mascot', html: chispaSVG(70, 'think') }),
+    h('h3', {}, mt('winFirstTitle')),
+    h('p', {}, mt('winFirstText')),
+    h('div', { class: 'row end' },
+      h('button', { class: 'btn ghost', onclick: () => close() }, T('back')),
+      h('button', { class: 'btn primary', onclick: () => {
+        close();
+        playLevel(customToLevel(c), { custom: c, onBack: () => myLevelsScreen(), testing: true });
+      } }, `▶ ${T('test')}`))));
 }
 
 /** Sharing a level: a link that opens it straight in the game (through the share sheet, after the
  *  adult gate) or the plain code to paste anywhere. */
 function shareLevel(c: CustomLevel) {
+  if (!canShare(c)) { winFirst(c); return; }
   let close = () => {};
   const copy = () => {
     close();
@@ -212,3 +243,37 @@ export function editorScreen(existing?: CustomLevel) {
   }
 }
 
+
+// ------------------------------------------------------------------ community levels
+/**
+ * "Inventos de la comunidad": chapters of levels that families sent and Yamil chose (src/levels/community.ts).
+ * They play like a shared level, and a ✅ marks the ones already won.
+ */
+export function communityScreen(open?: CommunityChapter) {
+  const seen = store().seen;
+  const back = () => (open ? communityScreen() : worldsScreen());
+  const body = h('div', { class: 'mylevels community' });
+  if (!open) {
+    for (const ch of COMMUNITY) {
+      const won = ch.levels.filter((_, i) => seen[communityDoneKey(communityLevelId(ch, i))]).length;
+      body.append(h('button', { class: 'mylevel com-chapter', onclick: () => communityScreen(ch) },
+        h('div', { class: 'mlname' }, `${ch.icon} ${L(ch.title)}`),
+        h('div', { class: 'mlgoals' }, `${won === ch.levels.length ? '✅' : '▶'} ${won}/${ch.levels.length}`)));
+    }
+  } else {
+    open.levels.forEach((cl, i) => {
+      const c = decodeLevel(cl.code);
+      if (!c) return;
+      c.id = communityLevelId(open, i);
+      const won = !!seen[communityDoneKey(c.id)];
+      body.append(h('div', { class: 'mylevel' },
+        h('div', { class: 'mlname' }, `${won ? '✅ ' : ''}${i + 1}. ${levelName(c.name)}`),
+        h('div', { class: 'mlgoals' }, [c.goals.map(goalText).join(' · '), cl.from ? L(cl.from) : ''].filter(Boolean).join(' — ')),
+        h('div', { class: 'row' },
+          h('button', { class: 'btn small primary', onclick: () => playLevel(customToLevel(c), { custom: c, onBack: () => communityScreen(open) }) }, `▶ ${T('play')}`))));
+    });
+  }
+  mount(h('main', { class: 'screen' },
+    topbar(open ? `${open.icon} ${L(open.title)}` : `🌍 ${ft('communityTitle')}`, back),
+    pager([...body.children] as HTMLElement[], open ? `com-${open.id}` : 'community')));
+}

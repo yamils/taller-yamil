@@ -144,6 +144,12 @@ export const FT = {
     fr: 'Trois inventions de fête, ici seulement jusqu’au 6 janvier. Et Étincelle a déjà mis son bonnet !',
     it: 'Tre invenzioni di festa, solo fino al 6 gennaio. E Scintilla si è già messa il cappello!',
   },
+  // ---------------------------------------------------------------- win before sharing, your invention and Chispa's, community levels
+  winFirstDone: { es: '🔗 ¡Ya lo podés compartir!', en: '🔗 Now you can share it!', pt: '🔗 Agora você pode compartilhar!', fr: '🔗 Maintenant tu peux le partager !', it: '🔗 Ora puoi condividerlo!' },
+  measuresBtn: { es: 'Tu invento y el de Chispa', en: 'Your invention and Chispa’s', pt: 'Sua invenção e a da Faísca', fr: 'Ton invention et celle d’Étincelle', it: 'La tua invenzione e quella di Scintilla' },
+  communityTitle: { es: 'Inventos de la comunidad', en: 'Community inventions', pt: 'Invenções da comunidade', fr: 'Inventions de la communauté', it: 'Invenzioni della comunità' },
+  communityName: { es: 'Niveles de otras familias', en: 'Levels from other families', pt: 'Fases de outras famílias', fr: 'Des niveaux d’autres familles', it: 'Livelli di altre famiglie' },
+  communityTopic: { es: 'Los eligió Yamil, uno por uno', en: 'Hand-picked by Yamil', pt: 'Escolhidas pelo Yamil, uma por uma', fr: 'Choisis un par un par Yamil', it: 'Scelti da Yamil, uno per uno' },
   whyWin: { es: '✨ ¡Por eso funcionó! {x}', en: '✨ That’s why it worked! {x}', pt: '✨ Por isso funcionou! {x}', fr: '✨ Voilà pourquoi ça a marché ! {x}', it: '✨ Ecco perché ha funzionato! {x}' },
 } satisfies Record<string, LStr>;
 

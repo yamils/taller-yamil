@@ -131,6 +131,19 @@ Para chicos la curva sube bien. Para un adulto el techo era bajo: del mundo 1 al
    - Lo mismo en las miniaturas de los niveles y en el Taller libre al cambiar la gravedad.
    - **Chispa astronauta:** traje blanco, mochila de oxígeno, parche de misión y casco de vidrio, en la ficha, los globos, las pistas, la victoria y el video. Al volver a la Tierra vuelve a su ropa de siempre.
 
+## Sexta tanda: ideas de juegos parecidos (hecho)
+
+Salen de la investigación de juegos del mismo género (diciembre de 2026). Solo mecánicas, nunca nombres, personajes ni arte de otros juegos.
+
+- **Ganar el nivel propio antes de compartirlo.** En «Mis niveles», Compartir pide primero ganar el nivel tal como está (cualquier cambio pide ganarlo de nuevo). El código lleva la solución de quien lo armó, así la pieza fantasma de Chispa también ayuda en niveles de otros. Los códigos viejos siguen abriendo. (`src/share.ts`, `src/ui/editor.ts`)
+- **«Tu invento y el de Chispa».** En la ventana de victoria, 📏 muestra piezas, tiempo hasta cumplir la misión y largo de la cadena, al lado de la solución de Chispa y de tu mejor marca. Nunca contra otros jugadores. El mejor tiempo por nivel se guarda aparte (`times`). (`src/core/measure.ts`)
+- **Medir en el Taller libre.** Regla en metros, cronómetro que arranca con el invento y se para solo con un botón o una campana (o con un toque) y velocímetro en m/s. Unos 102 puntos del tablero son un metro, para que las caídas cumplan d = ½·g·t². Actividades en la guía docente. (`src/ui/measureTools.ts`)
+- **Jugar con teclado y mando** (pedido de Steam Deck). Teclado: Tab y Enter en la caja ponen la pieza en el medio, las flechas la mueven, Q / E la giran, Shift + ← / → la achican o agrandan, [ y ] pasan de una pieza a otra, Enter o Escape la sueltan, Espacio arranca, Escape sin nada elegido vuelve atrás. Las correas y cuerdas se enganchan con las flechas y Enter. Mando: la cruz o el stick mueven el foco en los menús (o la pieza elegida), A aprieta, B vuelve, X saca la pieza, Y o Start arrancan, LB / RB giran, LT / RT pasan de pieza, el stick derecho cambia el largo. (`src/ui/gamepad.ts`)
+- **Inventos de la comunidad.** Capítulos cortos con niveles que mandan las familias y elige Yamil; la estructura está lista y vacía. Ver `docs/COMUNIDAD.md`.
+- **Dibujá tu predicción.** ✏️ en la esquina del tablero: antes de arrancar, se dibuja con el dedo por dónde va a ir lo que se mueve. La línea queda durante la corrida, al lado del camino real (el fantasma del intento anterior), y Chispa dice si fue casi exacta, cerca o por otro camino. (`src/ui/predictDraw.ts`, `predictionGap` en `src/core/measure.ts`)
+- **Barra de tiempo.** ⏸️ durante la corrida la pausa; la barra la mueve hacia atrás y adelante (también ⏪ ⏩, las flechas o la cruz del mando) para ver el momento exacto en que falló. La física no retrocede: el tablero muestra los momentos guardados y «Seguir» continúa desde donde estaba. Teclado: P pausa, coma y punto mueven un momento. (`src/ui/timeline.ts`)
+- **Web más liviana.** Los textos de la interfaz están en un archivo por idioma (`src/lang/`): el español viaja en el primer archivo y los otros se cargan al elegirlos. Primer archivo: 127,6 → 105,5 KB comprimido. Los textos nuevos se agregan en los cinco archivos.
+
 ## Para después
 
 1. **Probar con chicos**, con la guía de `docs/PRUEBA_CON_CHICOS.md`:
