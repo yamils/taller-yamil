@@ -18,14 +18,35 @@ test.describe('first run', () => {
     await expectFits(page, 'who plays');
   });
 
-  test('adult profile: straight to the tutorial (no age check)', async ({ page }) => {
+  test('adult profile: where to start, then the tutorial (no age check)', async ({ page }) => {
     await open(page, null);
     await btn(page, /Prefiero no decirlo|Skip/i).click();
     await page.locator('.mode-card').nth(1).click();
     expect(await passAdultGate(page), 'choosing "grown-up" is taken at face value: no adult gate').toBe(false);
-    await expect(page.locator('.game')).toBeVisible();
+    // grown-ups are told the first worlds are for kids and may skip them
+    await expect(page.locator('.screen.ob-start .mode-card')).toHaveCount(2);
     await expect(page.locator('body.adult')).toBeAttached();
+    await expectFits(page, 'where to start (adult)');
+    await page.locator('.mode-card[data-start="top"]').click();
+    await expect(page.locator('.game')).toBeVisible();
     await expectFits(page, 'tutorial (adult)');
+  });
+
+  test('adult profile: straight to the challenges', async ({ page }) => {
+    await open(page, null);
+    await btn(page, /Prefiero no decirlo|Skip/i).click();
+    await page.locator('.mode-card').nth(1).click();
+    await page.locator('.mode-card[data-start="skip"]').click();
+    // the cover, with "Continue" on world 4 (La Fábrica)
+    await expect(page.locator('#app > .screen.home .hero .hero-level')).toContainText('4-1');
+    await expectFits(page, 'title after skipping ahead (adult)');
+    await (await titleItem(page, /Mundos|Worlds/i)).click();
+    await expect(page.locator('.world').first()).toBeAttached();
+    // every world open, no card offering to skip, and the tutorial still there to play (not ✅)
+    await expect(page.locator('.world.locked:not(.weekly-card)')).toHaveCount(0);
+    await expect(page.locator('.skip-card')).toHaveCount(0);
+    await expect(page.locator('.tutorial-card.done')).toHaveCount(0);
+    await expectFits(page, 'worlds after skipping ahead (adult)');
   });
 
   test('tutorial + skip', async ({ page }) => {
@@ -167,6 +188,22 @@ test.describe('worlds and levels', () => {
     await expect(page.locator('.briefing .brief-idea')).toBeVisible();
     await expect(page.locator('.briefing .brief-ask')).toBeVisible();
     await expectFits(page, 'briefing, thinking first');
+  });
+
+  // grown-ups in the easy worlds: a card on the map lets them skip to the hard ones
+  test('worlds, adult: skip the easy worlds', async ({ page }) => {
+    await open(page, SEED({ profile: { name: 'Ana', mode: 'explorer', onboarded: true, age: 'adult' } }));
+    await (await titleItem(page, /Mundos|Worlds/i)).click();
+    const card = page.locator('.skip-card');
+    await expect(card).toBeVisible();
+    await expect(page.locator('.world.locked:not(.weekly-card)').first()).toBeAttached();
+    await expectFits(page, 'worlds (adult, skip card)');
+    await card.click();
+    await expect(page.locator('.modal .confirm')).toBeVisible();
+    await expectFits(page, 'skip the easy worlds: confirmation');
+    await page.locator('.modal .confirm .btn.primary').click();
+    await expect(page.locator('.skip-card')).toHaveCount(0);
+    await expect(page.locator('.world.locked:not(.weekly-card)')).toHaveCount(0);
   });
 
   // grown-ups get "Modo ingeniero" on the briefing: the same level with more of the machine to build

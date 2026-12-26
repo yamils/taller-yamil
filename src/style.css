@@ -1377,6 +1377,8 @@ body.adult .story-mascot svg, body.adult .wb-chispa svg { animation: none; }
 /* ---------------------------------------------------------------- weekly challenge, creator, share */
 .weekly-card .sandbox-art { background: linear-gradient(135deg, #ffd6de, #ffe9a8); }
 .creator-art { background: linear-gradient(135deg, #e3ddff, #d4f3ef) !important; }
+/* grown-ups: "Saltear los mundos fáciles", the hard worlds' night sky (lab, observatory, clock tower) */
+.skip-art { background: linear-gradient(135deg, #3d4a8f, #2d2347) !important; }
 .weekly-card.done .wstars { color: var(--teal, #2ec4b6); }
 .shared-level { text-align: center; }
 .shared-level .mascot { display: flex; justify-content: safe center; }
