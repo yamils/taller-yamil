@@ -76,3 +76,56 @@ export function measureSolution(lv: Pick<LevelData, 'parts' | 'goals' | 'gravity
   if (!sim.won) return null;
   return { parts: sol.length, time: Math.round(winTime(sim) * 10) / 10, chain: count.size };
 }
+
+// ---------------------------------------------------------------- "Dibujá tu predicción"
+type P2 = { x: number; y: number };
+
+/** a line, with a point every `step` board units (so a slow, dense drawing and a quick one weigh the same) */
+export function resample(pts: P2[], step = 20): P2[] {
+  if (pts.length < 2) return pts.slice();
+  const out: P2[] = [{ ...pts[0] }];
+  let carry = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    const d = Math.hypot(b.x - a.x, b.y - a.y);
+    let t = step - carry;
+    while (t <= d) { out.push({ x: a.x + ((b.x - a.x) * t) / d, y: a.y + ((b.y - a.y) * t) / d }); t += step; }
+    carry = d - (t - step);
+  }
+  return out;
+}
+
+const segDist = (p: P2, a: P2, b: P2) => {
+  const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+  const t = l2 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2)) : 0;
+  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+};
+const toLine = (p: P2, line: P2[]) => {
+  if (line.length === 1) return Math.hypot(p.x - line[0].x, p.y - line[0].y);
+  let best = Infinity;
+  for (let i = 1; i < line.length; i++) best = Math.min(best, segDist(p, line[i - 1], line[i]));
+  return best;
+};
+
+/**
+ * How far the drawn prediction was from what really moved: the average distance (board units) from
+ * the drawing to the path that fits it best, both ways (so a short guess of a long trip doesn't
+ * count as exact). Null with nothing to compare.
+ */
+export function predictionGap(pred: P2[], paths: { pts: P2[] }[]): number | null {
+  const a = resample(pred);
+  if (a.length < 2) return null;
+  let best: number | null = null;
+  for (const p of paths) {
+    if (p.pts.length < 2) continue;
+    const b = resample(p.pts);
+    const there = a.reduce((s, q) => s + toLine(q, p.pts), 0) / a.length;
+    const back = b.reduce((s, q) => s + toLine(q, pred), 0) / b.length;
+    const gap = (there + back) / 2;
+    if (best === null || gap < best) best = gap;
+  }
+  return best;
+}
+
+/** the verdict on a prediction: right on, close, or another way */
+export const predictionVerdict = (gap: number) => (gap < 45 ? 'exact' : gap < 110 ? 'close' : 'other');

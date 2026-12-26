@@ -58,3 +58,23 @@ describe('best time per level', () => {
     expect(store().times!['w1-1']).toBe(3.1);
   });
 });
+
+describe('"Dibujá tu predicción": how close the drawing was', () => {
+  const line = (x0: number, y0: number, x1: number, y1: number, n = 30) => Array.from({ length: n + 1 }, (_, i) => ({ x: x0 + ((x1 - x0) * i) / n, y: y0 + ((y1 - y0) * i) / n }));
+  it('a drawing right on the path is exact, a bit off is close, elsewhere is another way', async () => {
+    const { predictionGap, predictionVerdict } = await import('../src/core/measure');
+    const path = { pts: line(100, 100, 900, 600) };
+    expect(predictionVerdict(predictionGap(line(100, 110, 900, 610), [path])!)).toBe('exact');
+    expect(predictionVerdict(predictionGap(line(100, 170, 900, 670), [path])!)).toBe('close');
+    expect(predictionVerdict(predictionGap(line(100, 600, 900, 100), [path])!)).toBe('other');
+  });
+  it('a short guess of a long trip is not exact, and the best-fitting path is the one judged', async () => {
+    const { predictionGap, predictionVerdict } = await import('../src/core/measure');
+    const path = { pts: line(100, 100, 1100, 100) };
+    expect(predictionVerdict(predictionGap(line(100, 100, 250, 100), [path])!)).not.toBe('exact');
+    const other = { pts: line(100, 700, 1100, 700) };
+    expect(predictionVerdict(predictionGap(line(100, 700, 1100, 700), [path, other])!)).toBe('exact');
+    expect(predictionGap([{ x: 1, y: 1 }], [path])).toBeNull();
+    expect(predictionGap(line(0, 0, 10, 10), [])).toBeNull();
+  });
+});

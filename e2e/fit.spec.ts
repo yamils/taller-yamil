@@ -233,6 +233,17 @@ test.describe('game', () => {
     await expect(page.locator('.modal .win')).toBeVisible();
   });
 
+  // "Barra de tiempo": the run paused, with its bar over the board
+  test('game: time bar', async ({ page }) => {
+    await open(page, SEED(), '/?level=w1-1');
+    await page.locator('.big-go').click();
+    await page.locator('.gamefoot .btn.play').click();
+    await page.waitForTimeout(1200);
+    await page.locator('.stage-tools .tl-pause').click();
+    await expect(page.locator('.tl-bar')).toBeVisible();
+    await expectFits(page, 'game: time bar');
+  });
+
   // "Tu invento y el de Chispa": three numbers next to Chispa's own solution
   test('win modal: tu invento y el de Chispa', async ({ page }) => {
     await open(page, SEED(), '/?level=w1-1&solution=1');

@@ -38,6 +38,20 @@ export const MT = {
     it: '⌨️ Spostalo con le frecce, giralo con Q ed E e lascialo con Invio. Con [ e ] passi da un pezzo all’altro.',
   },
   keysNothing: { es: 'Todavía no pusiste piezas: elegí una de la caja.', en: 'You haven’t placed any parts yet: pick one from the box.', pt: 'Você ainda não colocou peças: escolha uma da caixa.', fr: 'Tu n’as pas encore posé de pièces : choisis-en une dans la boîte.', it: 'Non hai ancora messo pezzi: scegline uno dalla scatola.' },
+  // ---------------------------------------------------------------- "Dibujá tu predicción"
+  drawBtn: { es: 'Dibujá tu predicción', en: 'Draw your prediction', pt: 'Desenhe sua previsão', fr: 'Dessine ta prédiction', it: 'Disegna la tua previsione' },
+  drawHint: { es: '✏️ Dibujá con el dedo por dónde va a ir lo que se mueve.', en: '✏️ Draw with your finger where the moving thing will go.', pt: '✏️ Desenhe com o dedo por onde vai passar o que se move.', fr: '✏️ Dessine avec ton doigt par où va passer ce qui bouge.', it: '✏️ Disegna con il dito dove andrà ciò che si muove.' },
+  drawGo: { es: '¡Listo! Arrancá y mirá si acertaste.', en: 'Done! Start it and see if you got it right.', pt: 'Pronto! Comece e veja se acertou.', fr: 'C’est fait ! Lance-la et regarde si tu avais raison.', it: 'Fatto! Avvia e guarda se ci hai preso.' },
+  drawExact: { es: '🎯 ¡Tu predicción fue casi exacta!', en: '🎯 Your prediction was almost exact!', pt: '🎯 Sua previsão foi quase exata!', fr: '🎯 Ta prédiction était presque exacte !', it: '🎯 La tua previsione era quasi esatta!' },
+  drawClose: { es: '👀 ¡Tu predicción estuvo cerca! Compará las dos líneas.', en: '👀 Your prediction was close! Compare the two lines.', pt: '👀 Sua previsão chegou perto! Compare as duas linhas.', fr: '👀 Ta prédiction était proche ! Compare les deux lignes.', it: '👀 La tua previsione era vicina! Confronta le due linee.' },
+  drawOther: { es: '🤔 Fue por otro camino. ¿Por qué habrá sido? Compará las dos líneas.', en: '🤔 It went another way. Why do you think? Compare the two lines.', pt: '🤔 Foi por outro caminho. Por que será? Compare as duas linhas.', fr: '🤔 Ça a pris un autre chemin. Pourquoi, à ton avis ? Compare les deux lignes.', it: '🤔 È andato da un’altra parte. Perché secondo te? Confronta le due linee.' },
+  // ---------------------------------------------------------------- the time bar
+  tlTitle: { es: 'Barra de tiempo', en: 'Time bar', pt: 'Barra de tempo', fr: 'Barre du temps', it: 'Barra del tempo' },
+  tlPause: { es: 'Pausar y mirar hacia atrás', en: 'Pause and look back', pt: 'Pausar e olhar para trás', fr: 'Mettre en pause et revenir en arrière', it: 'Metti in pausa e guarda indietro' },
+  tlSlider: { es: 'Momento de la corrida', en: 'Moment of the run', pt: 'Momento da corrida', fr: 'Moment de l’essai', it: 'Momento della prova' },
+  tlBack: { es: 'Un poco antes', en: 'A bit earlier', pt: 'Um pouco antes', fr: 'Un peu avant', it: 'Un po’ prima' },
+  tlFwd: { es: 'Un poco después', en: 'A bit later', pt: 'Um pouco depois', fr: 'Un peu après', it: 'Un po’ dopo' },
+  tlGo: { es: 'Seguir', en: 'Go on', pt: 'Continuar', fr: 'Continuer', it: 'Continua' },
 } satisfies Record<string, LStr>;
 
 export type MtKey = keyof typeof MT;

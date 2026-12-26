@@ -14,6 +14,8 @@ import { h } from './dom';
  */
 export interface MeasureHost {
   stage: HTMLElement;
+  /** the row of tool buttons in the board's corner (shared with "Dibujá tu predicción") */
+  tools?: HTMLElement;
   canvas: HTMLCanvasElement;
   toScreen(x: number, y: number): { x: number; y: number };
   toBoard(x: number, y: number): { x: number; y: number };
@@ -69,7 +71,8 @@ export class MeasureTools {
     this.ends.forEach((c) => c.setAttribute('r', '7'));
     this.svg.append(this.line, ...this.ends);
     this.label = h('div', { class: 'ruler-label hidden', role: 'status', 'aria-live': 'polite' });
-    host.stage.append(this.el, this.rulerLayer, this.svg, this.label);
+    (host.tools ?? host.stage).append(this.el);
+    host.stage.append(this.rulerLayer, this.svg, this.label);
     // the tools are not part of the board: no part gestures or pans start on them
     for (const el of [this.el, this.rulerLayer]) el.addEventListener('pointerdown', (e) => e.stopPropagation());
     this.bindRuler();

@@ -140,3 +140,58 @@ test('free workshop: ruler, stopwatch and speedometer', async ({ page }) => {
   await page.waitForTimeout(400);
   expect((await page.evaluate(() => (window as any).__board.measure().clock)).t).toBe(stopped.t);
 });
+
+// ---------------------------------------------------------------- "Dibujá tu predicción"
+test('draw a prediction, run, and Chispa says how close it was', async ({ page }) => {
+  await open(page, SEED(), '/?level=w1-1&solution=1');
+  await page.locator('.big-go').click();
+  await settle(page, 300);
+  await page.locator('.stage-tools .draw-btn').click();
+  await expect(page.locator('.stage-tools .draw-btn')).toHaveAttribute('aria-pressed', 'true');
+  const pts = [[300, 130], [300, 250], [420, 330], [560, 420], [700, 560], [760, 700]];
+  const at = (x: number, y: number) => page.evaluate(([x, y]) => (window as any).__board.toPage(x, y) as { x: number; y: number }, [x, y]);
+  const p0 = await at(pts[0][0], pts[0][1]);
+  await page.mouse.move(p0.x, p0.y);
+  await page.mouse.down();
+  for (const [x, y] of pts.slice(1)) { const q = await at(x, y); await page.mouse.move(q.x, q.y, { steps: 5 }); }
+  await page.mouse.up();
+  await expect(page.locator('.stage-tools .draw-btn')).toHaveAttribute('aria-pressed', 'false');
+  expect((await page.locator('.draw-svg polyline').getAttribute('points'))!.split(' ').length).toBeGreaterThan(5);
+  await page.locator('.gamefoot .btn.play').click();
+  await expect(page.locator('.bubble')).toContainText(/predicción|otro camino/, { timeout: 15_000 });
+  await expect(page.locator('.modal .win')).toBeVisible({ timeout: 20_000 });
+});
+
+// ---------------------------------------------------------------- "Barra de tiempo"
+test('pause the run and move it back and forth on the time bar', async ({ page }) => {
+  await open(page, SEED(), '/?level=w1-1');
+  await page.locator('.big-go').click();
+  await settle(page, 300);
+  await page.locator('.gamefoot .btn.play').click();
+  await page.waitForTimeout(1500);
+  await page.locator('.stage-tools .tl-pause').click();
+  await expect(page.locator('.tl-bar')).toBeVisible();
+  const tl = () => page.evaluate(() => (window as any).__board.timeline() as { i: number; n: number; t: number; paused: boolean });
+  const a = await tl();
+  expect(a.paused).toBe(true);
+  expect(a.n).toBeGreaterThan(20);
+  expect(a.i).toBe(a.n - 1);
+  // paused: the run doesn't go on
+  await page.waitForTimeout(400);
+  expect((await tl()).n).toBe(a.n);
+  // back in time with the slider's arrows, and with ⏪
+  for (let k = 0; k < 10; k++) await page.keyboard.press('ArrowLeft');
+  await page.locator('.tl-bar .tl-step').first().click();
+  const b = await tl();
+  expect(b.i).toBe(a.n - 12);
+  expect(b.t).toBeLessThan(a.t);
+  await expect(page.locator('.tl-bar .tl-clock')).toContainText('s');
+  // and on: the run goes on from where it really was
+  await page.locator('.tl-bar .tl-go').click();
+  await expect(page.locator('.tl-bar')).toBeHidden();
+  await page.waitForTimeout(500);
+  const c = await tl();
+  expect(c.paused).toBe(false);
+  expect(c.n).toBeGreaterThan(a.n);
+  expect(await page.evaluate(() => (window as any).__board.running())).toBe(true);
+});

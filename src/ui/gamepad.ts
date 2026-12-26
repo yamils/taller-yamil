@@ -13,6 +13,7 @@ import { handleBack } from './backButton';
  *   LB / RB         turns the selected part left / right
  *   LT / RT         the previous / next of the player's parts
  *   right stick     shorter / longer (planks, walls…)
+ *   View / Back     pauses the run on the time bar (the cross moves it back and forth) and goes on
  *
  * This file loads only when a gamepad shows up (main.ts). The keyboard's own Escape and Tab are in
  * initKeys (src/ui/backButton.ts).
@@ -98,6 +99,7 @@ function press(b: keyof typeof BTN) {
     }
     case 'x': if (boardHasPart()) key('Delete'); return;
     case 'y': case 'start': if (inGame()) key(' '); return;
+    case 'back': if (inGame()) key('p'); return;
     case 'lb': if (boardHasPart()) key('q'); return;
     case 'rb': if (boardHasPart()) key('e'); return;
     case 'lt': if (inGame()) key('['); return;
@@ -108,6 +110,8 @@ function press(b: keyof typeof BTN) {
 
 function direction(dir: Dir) {
   document.body.classList.add('pad');
+  // paused on the time bar: left and right move the run back and forth
+  if (inGame() && document.querySelector('main.game.paused') && (dir === 'left' || dir === 'right')) { key(dir === 'left' ? ',' : '.'); return; }
   if (boardHasPart()) key({ up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' }[dir]);
   else moveFocus(dir);
 }
@@ -133,7 +137,7 @@ export function pollPads(now = performance.now()) {
     edge(`${p}down`, btn(BTN.down) || ax(1) > DEAD, now, () => direction('down'), true);
     edge(`${p}left`, btn(BTN.left) || ax(0) < -DEAD, now, () => direction('left'), true);
     edge(`${p}right`, btn(BTN.right) || ax(0) > DEAD, now, () => direction('right'), true);
-    for (const b of ['a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'start'] as const) edge(`${p}${b}`, btn(BTN[b]), now, () => press(b));
+    for (const b of ['a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'back', 'start'] as const) edge(`${p}${b}`, btn(BTN[b]), now, () => press(b));
     // right stick, sideways: shorter / longer
     edge(`${p}shorter`, ax(2) < -DEAD && boardHasPart(), now, () => key('ArrowLeft', { shiftKey: true }), true);
     edge(`${p}longer`, ax(2) > DEAD && boardHasPart(), now, () => key('ArrowRight', { shiftKey: true }), true);

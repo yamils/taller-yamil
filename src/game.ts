@@ -34,6 +34,8 @@ import { buzz, buzzFx, type Buzz } from './haptics';
 import { ApproachTracker, PathRecorder, probesOf, type Path, type Pt } from './core/learn';
 import { CHAIN_FX, CHAIN_MOVE_PX, CHAIN_TURN_RAD, fxKey } from './core/measure';
 import { MeasureTools } from './ui/measureTools';
+import { PredictDraw } from './ui/predictDraw';
+import { RunTimeline } from './ui/timeline';
 
 export type Mode = 'puzzle' | 'sandbox' | 'editor';
 
@@ -231,6 +233,10 @@ export class GameView {
   air: number;
   /** the free workshop's ruler, stopwatch and speedometer (src/ui/measureTools.ts) */
   private measure: MeasureTools | null = null;
+  /** "Dibujá tu predicción" (src/ui/predictDraw.ts) */
+  private draw: PredictDraw | null = null;
+  /** "Barra de tiempo": pause the run and move it back and forth (src/ui/timeline.ts) */
+  private timeline: RunTimeline | null = null;
 
   constructor(private o: GameOptions) {
     const lv = o.level;
@@ -260,6 +266,8 @@ export class GameView {
       selected: () => (this.selected ? this.mine.indexOf(this.selected) : -1),
       measure: () => (this.measure ? { ruler: this.measure.rulerOn, speedo: this.measure.speedoOn, clock: this.measure.clock, distance: this.measure.distance, topSpeed: this.measure.topSpeed } : null),
       measureLine: (a: { x: number; y: number }, b: { x: number; y: number }) => this.measure?.measure(a, b),
+      predict: (pts: { x: number; y: number }[]) => this.draw?.set(pts),
+      timeline: () => (this.timeline ? { ...this.timeline.at, paused: this.timeline.paused } : null),
     };
     // each world has its own tune (the sandbox uses the lab's)
     audio.setTheme(o.theme ?? 4);
@@ -313,7 +321,21 @@ export class GameView {
     this.stageEl = stage;
     if (this.duo) stage.append(this.duo);
     // the free workshop is also a lab: tools to measure distances, times and speeds
-    if (o.mode === 'sandbox' && !o.tools) this.measure = new MeasureTools({ stage, canvas: this.canvas, toScreen: (x, y) => this.r.toScreen(x, y), toBoard: (x, y) => this.r.toBoard(x, y) });
+    const tools = h('div', { class: 'stage-tools' });
+    stage.append(tools);
+    const host = { stage, tools, canvas: this.canvas, toScreen: (x: number, y: number) => this.r.toScreen(x, y), toBoard: (x: number, y: number) => this.r.toBoard(x, y) };
+    // "Dibujá tu predicción": draw where it will go before starting (levels and the free workshop; not the guided tutorial)
+    if ((o.mode === 'puzzle' && !o.coach) || (o.mode === 'sandbox' && !o.tools)) {
+      this.draw = new PredictDraw({ ...host, say: (t, ms) => this.say(t, ms), busy: () => this.running });
+      tools.append(this.draw.el);
+      tools.addEventListener('pointerdown', (e) => e.stopPropagation());
+    }
+    if (o.mode === 'sandbox' && !o.tools) this.measure = new MeasureTools(host);
+    if (o.mode !== 'editor' && !o.coach) {
+      this.timeline = new RunTimeline(stage, (paused) => this.el.classList.toggle('paused', paused));
+      tools.prepend(this.timeline.pauseBtn);
+      tools.addEventListener('pointerdown', (e) => e.stopPropagation());
+    }
     // upright phones get the "turn your phone" card from src/ui/rotate.ts (on every screen)
     this.el = h('main', { class: `game mode-${o.mode}` }, header, stage, h('footer', { class: 'gamefoot' }, this.toolWrap, controls));
 
@@ -1188,10 +1210,17 @@ export class GameView {
     this.closeInfoCard();
     this.el.classList.add('running');
     this.measure?.start();
+    this.timeline?.start();
+    if (this.draw?.drawing) this.draw.toggle(false);
   }
 
   stop() {
     this.endDrama(false);
+    // a run that didn't make it: how close was the drawn prediction? (a win says it with the cheer)
+    if (this.running && !this.won && this.recorder && this.draw) {
+      const v = this.draw.verdict(this.recorder.result());
+      if (v) setTimeout(() => { if (!this.destroyed) this.say(v, 6000); }, 60);
+    }
     // keep this attempt's paths: they show as the "ghost" while the player changes things
     if (this.running && this.recorder) { const paths = this.recorder.result(); if (paths.length) this.prevPaths = paths; }
     this.recorder = null;
@@ -1204,6 +1233,7 @@ export class GameView {
     this.renderGoals();
     this.el.classList.remove('running');
     this.measure?.stop();
+    this.timeline?.stop();
   }
 
   /** Playback speed: cycles slow motion → normal → ×1.5 → ×2 (physics is unchanged, only how fast we watch it) */
@@ -1242,11 +1272,11 @@ export class GameView {
     const dt = Math.min(0.05, (now - (this.last || now)) / 1000);
     this.now = now / 1000;
     this.last = now;
-    if (this.running) {
+    if (this.running && !this.timeline?.paused) {
       this.updateDrama(dt);
       this.acc += dt * STEPS_PER_SEC * this.speed * this.hitStop() * this.dramaK;
       let n = 0;
-      while (this.acc >= 1 && n < 20) { this.sim.step(); this.observe(); this.acc -= 1; n++; }
+      while (this.acc >= 1 && n < 20) { this.sim.step(); this.observe(); this.timeline?.record(this.sim); this.acc -= 1; n++; }
       if (this.acc > 20) this.acc = 0;
       if (n) this.measureTravel();
       const feel = store().vibrate !== false;
@@ -1278,7 +1308,8 @@ export class GameView {
         const chainN = this.chain.size;
         if (chainN >= 2) track('chainRun', chainN, 'max');
         const cheer = chainN >= 6 ? tx('chainCheer', { n: chainN }) : '';
-        if (guess || cheer) this.say([guess, cheer].filter(Boolean).join(' '), 2600);
+        const drawn = this.draw?.verdict(this.recorder?.result() ?? []) ?? '';
+        if (guess || cheer || drawn) this.say([drawn, guess, cheer].filter(Boolean).join(' '), drawn ? 3600 : 2600);
         const stars = 1 + Math.min(2, this.sim.sparksGot);
         // the big moment: a word over the board and a short slow motion (not in calm mode or a replay)
         const big = this.o.mode === 'puzzle' && !this.holdWin;
@@ -1296,7 +1327,7 @@ export class GameView {
     if (this.o.coach) this.advanceCoach();
     else if (!this.linkTutEl && this.now > this.linkTutAt) { this.linkTutAt = this.now + 0.6; this.maybeLinkTutorial(); }
     this.stepViewAnim(now);
-    this.r.draw(this.sim, now / 1000, {
+    const drawNow = () => this.r.draw(this.sim, now / 1000, {
       selected: this.running ? null : this.selected,
       invalid: this.invalid,
       bad: this.running ? undefined : this.bad,
@@ -1314,7 +1345,10 @@ export class GameView {
       highlight: !this.running && !this.briefEl && this.now < this.highlightUntil ? this.goalTargets() : undefined,
       link: this.linking && !this.running ? { kind: this.linking.kind, pts: this.linking.pts, finger: this.linking.finger, ok: this.linking.ok, targets: this.linkTargets() } : null,
     }, this.running);
-    this.measure?.frame(this.sim, this.running);
+    // paused on the time bar: the board shows the chosen moment of the run
+    if (this.timeline?.paused) this.timeline.show(this.sim, drawNow); else drawNow();
+    this.measure?.frame(this.sim, this.running && !this.timeline?.paused);
+    this.draw?.frame();
     // the gamepad's stick moves the selected part (or the link being hooked) instead of the focus
     this.el.classList.toggle('kb-sel', !this.running && !!(this.selected || this.linking));
     this.raf = requestAnimationFrame((t) => this.frame(t));
@@ -2413,8 +2447,16 @@ export class GameView {
   }
 
   private keyHandler(e: KeyboardEvent) {
-    if ((e.target as HTMLElement)?.tagName === 'INPUT' || (e.target as HTMLElement)?.tagName === 'SELECT') return;
+    const tag = (e.target as HTMLElement)?.tagName;
+    // (the time bar's slider keeps its arrows, but P and the space still work on it)
+    if (tag === 'SELECT' || (tag === 'INPUT' && !(e.target as HTMLElement).classList.contains('tl-slider'))) return;
+    if (tag === 'INPUT' && e.key !== 'p' && e.key !== 'P' && e.key !== ' ') return;
     const onButton = (e.target as HTMLElement)?.tagName === 'BUTTON';
+    // P (a gamepad's View button): pause the run on the time bar, or go on; , and . move it one moment
+    if (this.running && this.timeline && !e.ctrlKey && !e.metaKey) {
+      if (e.key === 'p' || e.key === 'P') { e.preventDefault(); this.timeline.setPaused(!this.timeline.paused); return; }
+      if (this.timeline.paused && (e.key === ',' || e.key === '.')) { e.preventDefault(); this.timeline.go(this.timeline.at.i + (e.key === ',' ? -1 : 1)); return; }
+    }
     if (e.key === ' ') { e.preventDefault(); this.toggleRun(); return; }
     if (e.key === 'Escape' && this.linking) { e.preventDefault(); this.cancelLink(); this.linkKeyTarget = null; return; }
     if (e.key === 'Escape' && (this.linkTutEl || this.infoCard)) { e.preventDefault(); this.closeLinkTutorial(); this.closeInfoCard(); return; }
