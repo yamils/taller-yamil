@@ -45,6 +45,13 @@ jobs:
           retention-days: 7
       - name: Imprimibles para familias y docentes (solo en la web, no van dentro de la app)
         run: mkdir -p dist/imprimibles && cp docs/imprimibles/*.pdf dist/imprimibles/
+      # the same site as a .zip, to copy to any other hosting (for example yamilsantoro.com/taller/):
+      # it works from any folder, every path in it is relative
+      - uses: actions/upload-artifact@v7
+        with:
+          name: taller-web
+          path: dist
+          retention-days: 30
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

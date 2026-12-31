@@ -4,8 +4,9 @@
 //   shows in odd cases (split screen, pop-up window). There it is mandatory and goes away by itself
 //   as soon as the window is wider than tall.
 // - On the web, orientation reporting is unreliable on some browsers (a desktop-site mode, some
-//   tablets and in-app browsers), so the card also goes away by itself but has a "¡Listo!" button
-//   to carry on whatever the browser says. Once pressed it stays away for the session.
+//   tablets and in-app browsers), so the card also goes away by itself, has a "¡Listo!" button
+//   to carry on whatever the browser says, and carries on by itself after a few seconds (a kid
+//   who can't or won't turn the phone is never stuck). Once gone it stays away for the session.
 import { isNative } from '../native';
 import { chispaSVG } from '../render/mascot';
 import { T } from '../i18n';
@@ -23,6 +24,9 @@ export function isUpright(win: { innerWidth: number; innerHeight: number; matchM
 }
 
 let card: HTMLElement | null = null;
+let timer = 0;
+/** seconds the web card waits before letting the player carry on by itself */
+export const ROTATE_WAIT_S = 8;
 
 const dismissed = () => { try { return sessionStorage.getItem(OK_KEY) === '1'; } catch { return false; } };
 
@@ -35,15 +39,27 @@ function update() {
         h('div', { class: 'mascot', html: chispaSVG(120) }),
         h('div', { class: 'rotate-phone', 'aria-hidden': 'true' }, '📱'),
         h('p', {}, T('rotatePhone')),
-        native ? null : h('button', { class: 'btn primary big rotate-ok', onclick: () => {
-          try { sessionStorage.setItem(OK_KEY, '1'); } catch { /* ignore */ }
-          hide();
-        } }, tx('rotateOk')),
+        native ? null : h('button', { class: 'btn primary big rotate-ok', onclick: carryOn },
+          tx('rotateOk'), h('span', { class: 'rotate-count', 'aria-hidden': 'true' }, ` · ${ROTATE_WAIT_S}`)),
         native ? null : h('small', {}, tx('rotateOkHelp'))));
     document.body.append(card);
+    if (!native) {
+      let left = ROTATE_WAIT_S;
+      clearInterval(timer);
+      timer = window.setInterval(() => {
+        left -= 1;
+        const c = card?.querySelector('.rotate-count');
+        if (c) c.textContent = ` · ${left}`;
+        if (left <= 0) carryOn();
+      }, 1000);
+    }
   } else if (!want && card) hide();
 }
-function hide() { card?.remove(); card = null; }
+function carryOn() {
+  try { sessionStorage.setItem(OK_KEY, '1'); } catch { /* ignore */ }
+  hide();
+}
+function hide() { clearInterval(timer); card?.remove(); card = null; }
 
 export function initRotate() {
   update();
