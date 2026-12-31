@@ -30,3 +30,12 @@ test('"¡Listo!" lets the player carry on, for the whole session', async ({ page
   await page.waitForSelector('#app > *');
   await expect(page.locator('.rotate-card')).toHaveCount(0);
 });
+
+test('carries on by itself after a few seconds, with nothing else asking to turn the phone', async ({ page }) => {
+  await open(page, SEED());
+  await expect(page.locator('.rotate-card .rotate-count')).toBeVisible();
+  await expect(page.locator('.rotate-card')).toHaveCount(0, { timeout: 12000 });
+  // the title screen is reachable: nothing else covers it
+  const top = await page.evaluate(() => { const e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return e?.closest('#app') ? 'app' : e?.className; });
+  expect(top).toBe('app');
+});

@@ -9,12 +9,11 @@ import '@fontsource/nunito/latin-800.css';
 import './style.css';
 import './ui/theme.css';
 import { audio } from './audio';
-import { L, T, setLang } from './i18n';
-import { h, toast } from './ui/dom';
+import { L, setLang } from './i18n';
+import { toast } from './ui/dom';
 import { tx } from './ui/extraText';
 
 const SAVE_FAIL = { es: 'No se pudo guardar el progreso: el dispositivo se quedó sin espacio.', en: 'Progress could not be saved: the device is out of space.', pt: 'Não deu para salvar o progresso: o aparelho está sem espaço.', fr: 'Impossible d’enregistrer la progression : l’appareil n’a plus d’espace.', it: 'Impossibile salvare i progressi: il dispositivo non ha più spazio.' };
-import { chispaSVG } from './render/mascot';
 import { LEVEL_HASH } from './publicUrl';
 import { editorModule } from './ui/lazy';
 import { load, saveFailure, saveHooks, store } from './storage';
@@ -51,9 +50,6 @@ function boot() {
   window.addEventListener('resize', setAppHeight);
   window.visualViewport?.addEventListener('resize', setAppHeight);
   window.addEventListener('orientationchange', () => setTimeout(setAppHeight, 250));
-  // phones held upright: every screen asks to turn the phone (the game needs a landscape board)
-  document.body.append(h('div', { class: 'rotate-all', role: 'status', 'aria-live': 'polite' },
-    h('div', { class: 'mascot', html: chispaSVG(110) }), h('p', {}, `🔄 ${T('rotatePhone')}`)));
   onUnlock(celebrate);
   // healthy breaks: play time per day (on this device only), break suggestions, optional daily limit
   startWellbeing();

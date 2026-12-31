@@ -1381,13 +1381,6 @@ body.adult .story-mascot svg, body.adult .wb-chispa svg { animation: none; }
 .shared-level { text-align: center; }
 .shared-level .mascot { display: flex; justify-content: safe center; }
 .app-version, .panel .app-version { margin: 10px 0 0; text-align: center; font-size: 12px; line-height: 1.3; opacity: .55; }
-/* every screen (not only the board) asks to turn a phone held upright */
-.rotate-all { display: none; }
-@media (orientation: portrait) and (max-width: 700px) {
-  .rotate-all { display: flex; position: fixed; inset: 0; z-index: 200; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; background: var(--paper); }
-  .rotate-all p { font-size: 22px; font-weight: 800; max-width: 320px; }
-  .rotate-all .mascot svg { animation: tilt 2s ease-in-out infinite; }
-}
 .modal { position: relative; }
 .modal-x { position: absolute; top: 8px; right: 8px; z-index: 2; }
 /* the run didn't make it: the stop button turns into "Ajustar" and pulses */
