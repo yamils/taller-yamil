@@ -1,5 +1,5 @@
-import { getLang } from './i18n';
-import { playerName, isExpert, store } from './storage';
+import { getLang, T, type Key } from './i18n';
+import { playerName, isAdult, isExpert, store } from './storage';
 
 /**
  * Chispa's voice. Lines have several variants so the mascot doesn't repeat
@@ -221,9 +221,19 @@ export const LINES = {
 export type LineKey = keyof typeof LINES;
 const lastPick = new Map<string, number>();
 
+/** Grown-up profiles hear calmer versions of the lines they meet most (fewer exclamations, no
+ *  "inventor" pep talk). They live with the interface texts (src/lang/*.ts), variants separated by |,
+ *  so each language's file carries its own and only Spanish ships in the first download. */
+export const ADULT_LINES: Partial<Record<LineKey, Key>> = {
+  hello: 'adL_hello', briefGo: 'adL_briefGo', notYet: 'adL_notYet', noPart: 'adL_noPart', nearMiss: 'adL_nearMiss',
+  nearMissCount: 'adL_nearMissCount', predictRight: 'adL_predictRight', predictWrong: 'adL_predictWrong', win: 'adL_win',
+  winFast: 'adL_winFast', winPersist: 'adL_winPersist', hostTutorial: 'adL_hostTutorial', hostAllDone: 'adL_hostAllDone',
+};
+
 export function chispa(key: LineKey, vars?: Record<string, string | number>): string {
   const set = LINES[key] as Record<string, string[] | undefined>;
-  const list = set[getLang()] ?? set.es!;
+  const grown = isAdult() ? ADULT_LINES[key] : undefined;
+  const list = grown ? T(grown).split('|') : set[getLang()] ?? set.es!;
   let i = Math.floor(Math.random() * list.length);
   if (list.length > 1 && i === lastPick.get(key)) i = (i + 1) % list.length;
   lastPick.set(key, i);

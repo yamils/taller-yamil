@@ -69,6 +69,8 @@ export interface SaveData {
   controls: 'menu' | 'gestures';
   /** the guided tutorial has been completed (required before world 1) */
   tutorialDone: boolean;
+  /** the tutorial was skipped, not played: the worlds map shows it as still to play (not ✅) */
+  tutorialSkipped?: boolean;
   /** Chispa reads texts out loud */
   voice: boolean;
   /** short vibrations when building (Android) */
@@ -103,6 +105,9 @@ export interface Profile {
    *  Adults get a calmer, denser interface, hints only on request, formulas in the notebook and
    *  no healthy-break reminders. Switching a kid profile to adult asks for the adult gate. */
   age?: AgeGroup;
+  /** adults only: the player chose to skip the easy first worlds (every world opens, "Continue" starts at
+   *  world SKIP_FROM). Chosen at the start (onboarding) or later from the worlds map. */
+  skip?: boolean;
 }
 
 /** legacy single-player save (migrated to player "p1") */
@@ -352,6 +357,22 @@ export function resumable(now = Date.now()): string | null {
 }
 /** an adult plays this profile (see Profile.age) */
 export const isAdult = () => data.profile.age === 'adult';
+/** an adult who skipped the easy first worlds (see Profile.skip); never in classroom mode, never for a kid profile */
+export const skippedAhead = () => isAdult() && !data.classroom && !!data.profile.skip;
+/** where "Continue" starts for an adult who skipped ahead: La Fábrica, where the levels get interesting */
+export const SKIP_FROM = 4;
+/** an adult skips the easy first worlds: every world opens (the tutorial too, if it wasn't played) */
+export function skipAhead() {
+  data.profile.skip = true;
+  if (!data.tutorialDone) { data.tutorialDone = true; data.tutorialSkipped = true; }
+  save();
+}
+/** the tutorial is left for later: the worlds open, and the map still offers it (not as done) */
+export function skipTutorial() {
+  if (!data.tutorialDone) data.tutorialSkipped = true;
+  data.tutorialDone = true;
+  save();
+}
 export const playerName = () => data.profile.name.trim();
 
 /** The game changed in a big way since this player last chose: offer a fresh start (only if they have progress). */
@@ -370,7 +391,7 @@ export const TEXT_SIZES = [1, 1.15, 1.3];
 export function freshStart() {
   const keep = { look: data.look, owned: data.owned, skins: data.skins };
   resetProgress();
-  Object.assign(data, keep, { scenes: {}, tutorialDone: false, contentV: CONTENT_VERSION });
+  Object.assign(data, keep, { scenes: {}, tutorialDone: false, tutorialSkipped: false, contentV: CONTENT_VERSION });
   save();
 }
 
@@ -456,6 +477,8 @@ function sanitize(raw: Record<string, any>): Record<string, any> {
   for (const k of ['profile', 'look', 'a11y', 'wellbeing']) if (k in out && !isObj(out[k])) delete out[k];
   if (isObj(out.profile) && typeof out.profile.name !== 'string') out.profile = { ...out.profile, name: '' };
   if (isObj(out.profile) && out.profile.age !== undefined && out.profile.age !== 'kid' && out.profile.age !== 'adult') { const { age: _drop, ...rest } = out.profile; out.profile = rest; }
+  if (isObj(out.profile) && 'skip' in out.profile && typeof out.profile.skip !== 'boolean') { const { skip: _drop, ...rest } = out.profile; out.profile = rest; }
+  if ('tutorialSkipped' in out && typeof out.tutorialSkipped !== 'boolean') delete out.tutorialSkipped;
   if (!Array.isArray(out.custom)) delete out.custom;
   else out.custom = out.custom.filter((c: any) => isObj(c) && typeof c.id === 'string' && Array.isArray(c.parts) && Array.isArray(c.goals));
   if (typeof out.spent !== 'number' || !isFinite(out.spent)) delete out.spent;

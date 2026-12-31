@@ -21,7 +21,7 @@ import { canFullscreen, canInstall, install, isFullscreen, toggleFullscreen } fr
 import { adultGate, openExternal } from './gate';
 import type { TitleDemo } from './titleDemo';
 import { chispa, personalize } from '../chispa';
-import { noteWinTime, SKIP_TRIES, classGroup, inClassroom, nextClassTurn, createPlayer, deletePlayer, freshStart, isAdult, isExpert, keepProgress, listPlayers, needsFreshStartOffer, notePartsUsed, playerName, save, setStars, store, switchPlayer, type AgeGroup, inDuo, setDuo, resumable, setResume } from '../storage';
+import { noteWinTime, SKIP_TRIES, classGroup, inClassroom, nextClassTurn, createPlayer, deletePlayer, freshStart, isAdult, isExpert, keepProgress, skipAhead, skippedAhead, skipTutorial, SKIP_FROM, listPlayers, needsFreshStartOffer, notePartsUsed, playerName, save, setStars, store, switchPlayer, type AgeGroup, inDuo, setDuo, resumable, setResume } from '../storage';
 import { siblingLineFor } from '../siblings';
 import type { Playground } from '../levels/playgrounds';
 import { CLOCK_PIECES, PIECES, STORY_ORDER } from '../storyMeta';
@@ -140,6 +140,8 @@ const done = (lv: { id: string }) => (store().stars[lv.id] ?? 0) > 0;
 function worldUnlocked(w: number) {
   if (!store().tutorialDone) return false;
   if (w === 1 || isExpert()) return true;
+  // an adult who skipped the easy worlds has every world open
+  if (skippedAhead()) return true;
   // a world stays open once the player has been there (new extra levels never lock progress)
   if (metaOfWorld(w).some(done) || store().scenes[`w${w}-in`]) return true;
   const prev = metaOfWorld(w - 1);
@@ -168,8 +170,10 @@ function nextToPlay(): LevelMeta | typeof TUTORIAL | null {
   if (!store().tutorialDone) return TUTORIAL;
   // adults skim: two levels of each world in story order, then the furthest open world
   // (instead of every easy level of the first worlds)
+  // (after skipping the easy worlds, from La Fábrica on)
   if (isAdult()) {
-    const open = WORLDS.filter((w) => worldUnlocked(w.n) && metaOfWorld(w.n).some((l) => !done(l))).map((w) => w.n);
+    const from = skippedAhead() ? SKIP_FROM : 1;
+    const open = WORLDS.filter((w) => w.n >= from && worldUnlocked(w.n) && metaOfWorld(w.n).some((l) => !done(l))).map((w) => w.n);
     const skim = open.find((n) => metaOfWorld(n).filter(done).length < 2) ?? open[open.length - 1];
     if (skim) return metaOfWorld(skim).find((l) => !done(l)) ?? null;
   }
@@ -419,8 +423,31 @@ export function onboardingScreen(step = 1) {
     save();
     applyLook();
     audio.ui('pick');
-    finishOnboarding();
+    // grown-ups choose where to start: from the beginning or straight to the challenges
+    if (age === 'adult') onboardingScreen(3); else finishOnboarding();
   };
+  if (step === 3) {
+    const from = L(WORLDS.find((w) => w.n === SKIP_FROM)?.name);
+    const el = h('main', { class: 'screen onboard ob-start' },
+      h('div', { class: 'ob-card wide' },
+        h('div', { class: 'speech-row' },
+          h('div', { class: 'mascot', html: chispaSVG(100) }),
+          h('div', { class: 'speech' }, h('p', { class: 'big' }, T('obStartAsk')), h('p', {}, T('obStartSay')))),
+        h('div', { class: 'modes' },
+          h('button', { class: 'mode-card', 'data-start': 'top', onclick: () => { audio.ui('pick'); finishOnboarding(); } },
+            h('div', { class: 'mode-emoji' }, uic('notebook')),
+            h('h3', {}, T('startTop')),
+            h('p', {}, T('startTopDesc'))),
+          h('button', { class: 'mode-card', 'data-start': 'skip', onclick: () => { audio.ui('pick'); finishOnboarding(true); } },
+            h('div', { class: 'mode-emoji' }, uic('rocket')),
+            h('h3', {}, T('startSkip')),
+            h('p', {}, T('startSkipDesc', { k: String(SKIP_FROM), world: from })))),
+        h('p', { class: 'privacy' }, T('modeChangeLater')),
+        h('button', { class: 'btn ghost', onclick: () => onboardingScreen(2) }, `◀ ${T('back')}`)));
+    mount(el);
+    fitPanel(el.querySelector('.ob-card') as HTMLElement);
+    return;
+  }
   const el = h('main', { class: 'screen onboard' },
     h('div', { class: 'ob-card wide' },
       h('div', { class: 'speech-row' },
@@ -544,15 +571,31 @@ function creatorCard() {
 // ------------------------------------------------------------------ title
 /** After the name and who plays: straight to the guided tutorial (about a minute; it can be
  *  skipped). It is the only place that shows how to place, turn and stretch a part. */
-function finishOnboarding() {
+function finishOnboarding(skip = false) {
   const s = store();
   s.profile.mode = 'explorer';
   s.profile.onboarded = true;
   // everything is new for a new player: the next "what's new" is the one after this version
   markNewsSeen();
   save();
+  // a grown-up who goes straight to the challenges: every world opens and the cover offers La Fábrica
+  if (skip) { skipAhead(); titleScreen(); return; }
   playTutorial();
 }
+
+/** "Saltear los mundos fáciles" (grown-ups, from the worlds map): every world opens, nothing is lost */
+function offerSkip() {
+  let close = () => {};
+  const go = () => { close(); skipAhead(); toast(T('skipDone')); worldsScreen(); };
+  close = modal(h('div', { class: 'panel skip-ask' },
+    h('h3', {}, T('skipAskTitle')),
+    h('p', {}, T('skipAsk')),
+    h('div', { class: 'row end' },
+      h('button', { class: 'btn ghost', onclick: () => close() }, T('skipNo')),
+      h('button', { class: 'btn primary', onclick: go }, T('skipYes')))));
+}
+/** the worlds map offers grown-ups to skip the easy worlds while some world is still closed */
+const skipOffered = () => isAdult() && !inClassroom() && !skippedAhead() && store().tutorialDone && WORLDS.some((w) => !worldUnlocked(w.n));
 
 /** Re-applies the current player's preferences after switching profiles. */
 function enterPlayer() {
@@ -610,6 +653,8 @@ function hostLines(next: { world: number } | null): string[] {
   const s = store();
   if (!s.tutorialDone) return [chispa('hostTutorial'), chispa('hostTap')];
   const out: string[] = [];
+  // a grown-up still in the easy worlds: first of all, that they can skip them
+  if (skipOffered() && (!next || next.world <= 3)) out.push(personalize(T('adHostSkip')));
   let later = '';
   if (!next) out.push(chispa('hostAllDone'));
   else {
@@ -914,22 +959,30 @@ const FREE_CARD = {
   name: { es: 'Inventá lo que quieras', en: 'Invent anything you like', pt: 'Invente o que quiser', fr: 'Invente tout ce que tu veux', it: 'Inventa quello che vuoi' },
   topic: { es: 'Todas las piezas, sin reglas', en: 'Every part, no rules', pt: 'Todas as peças, sem regras', fr: 'Toutes les pièces, sans règles', it: 'Tutti i pezzi, senza regole' },
 };
-/** The worlds pager opens on the world to play next; with everything done, on the free workshop (last card). */
-function worldsStart() {
+/** The world the pager opens on: the one to play next (from La Fábrica on, after skipping the easy
+ *  worlds); 0 = the tutorial; null = everything done (the free workshop). */
+function worldsStart(): number | null {
   if (!store().tutorialDone) return 0;
-  const w = WORLDS.findIndex((x) => worldUnlocked(x.n) && metaOfWorld(x.n).some((l) => !done(l)));
-  return w < 0 && !nextToPlay() ? WORLDS.length + 1 : 1 + Math.max(0, w);
+  const from = skippedAhead() ? SKIP_FROM : 1;
+  const w = WORLDS.find((x) => x.n >= from && worldUnlocked(x.n) && metaOfWorld(x.n).some((l) => !done(l)))
+    ?? WORLDS.find((x) => worldUnlocked(x.n) && metaOfWorld(x.n).some((l) => !done(l)));
+  return w ? w.n : nextToPlay() ? 1 : null;
 }
 export function worldsScreen() {
   const total = LEVEL_META.length * 3;
   const got = LEVEL_META.reduce((a, l) => a + (store().stars[l.id] ?? 0), 0);
   const grid = h('div', { class: 'worlds' });
-  grid.append(h('button', { class: `world tutorial-card ink ${store().tutorialDone ? 'done' : 'next'}`, style: { '--wc': '#ffb703' }, onclick: () => playTutorial() },
+  // a skipped tutorial is still there to play: not ✅
+  const tutDone = store().tutorialDone && !store().tutorialSkipped;
+  const tutCard = h('button', { class: `world tutorial-card ink ${tutDone ? 'done' : store().tutorialDone ? '' : 'next'}`, style: { '--wc': '#ffb703' }, onclick: () => playTutorial() },
     h('div', { class: 'wart' }, levelThumb(TUTORIAL, 300)),
     h('div', { class: 'wbody' },
       h('div', { class: 'wnum' }, `🎓 ${T('tutorial')}`),
       h('div', { class: 'wname' }, T('tutorialCard')),
-      h('div', { class: 'wprog' }, h('span', { class: 'wstars' }, store().tutorialDone ? '✅' : '▶')))));
+      h('div', { class: 'wprog' }, h('span', { class: 'wstars' }, tutDone ? '✅' : '▶'))));
+  grid.append(tutCard);
+  const startN = worldsStart();
+  let startEl: HTMLElement | null = startN === 0 ? tutCard : null;
   // a world that opened since the last visit is unlocked in front of the player (once); the first
   // time this runs on a save from before, the worlds already open just count as seen
   const seen = store().seen;
@@ -958,10 +1011,11 @@ export function worldsScreen() {
         h('div', { class: 'wprog' }, h('div', { class: 'bar' }, h('i', { style: { width: `${(finished / levels.length) * 100}%` } })),
           h('span', { class: 'wstars' }, h('span', { html: icon('star') }), ` ${worldStars(w.n)}/${levels.length * 3}`))));
     grid.append(card);
+    if (w.n === startN) startEl = card;
   }
   // the free workshop: every part, no goals; open once the tutorial is done
   const free = store().tutorialDone;
-  grid.append(h('button', { class: `world sandbox-card ${free ? '' : 'locked'}`, style: { '--wc': '#3a86ff' }, 'aria-label': `${T('sandbox')}: ${L(FREE_CARD.name)}`,
+  const freeCard = h('button', { class: `world sandbox-card ${free ? '' : 'locked'}`, style: { '--wc': '#3a86ff' }, 'aria-label': `${T('sandbox')}: ${L(FREE_CARD.name)}`,
     onclick: () => (free ? void sandboxScreen() : toast(personalize(T('tutorialFirst')))) },
     h('div', { class: 'wart' }, h('div', { class: 'thumb sandbox-art', 'aria-hidden': 'true' }, h('span', {}, '🛠️'), h('i', {}, '⚙️'), h('i', {}, '🎈'), h('i', {}, '🧲')),
       free ? null : h('div', { class: 'wlock' }, uic('lock'))),
@@ -969,7 +1023,21 @@ export function worldsScreen() {
       h('div', { class: 'wnum' }, `🛠️ ${T('sandbox')}`),
       h('div', { class: 'wname' }, L(FREE_CARD.name)),
       h('div', { class: 'wtopic' }, L(FREE_CARD.topic)),
-      h('div', { class: 'wprog' }, h('span', { class: 'wstars' }, free ? '▶' : uic('lock'))))));
+      h('div', { class: 'wprog' }, h('span', { class: 'wstars' }, free ? '▶' : uic('lock')))));
+  grid.append(freeCard);
+  if (startN === null) startEl = freeCard;
+  // grown-ups in the easy worlds: "Saltear los mundos fáciles", right before the world they are on (so it is on the first page they see)
+  if (skipOffered()) {
+    const skip = h('button', { class: 'world skip-card', style: { '--wc': '#3d4a8f' }, 'aria-label': T('skipCardName'), onclick: () => offerSkip() },
+      h('div', { class: 'wart' }, h('div', { class: 'thumb sandbox-art skip-art', 'aria-hidden': 'true' }, h('span', {}, '⏭️'), h('i', {}, '🧪'), h('i', {}, '🔭'), h('i', {}, '🕰️'))),
+      h('div', { class: 'wbody' },
+        h('div', { class: 'wnum' }, `⏭️ ${T('skipCardTag')}`),
+        h('div', { class: 'wname' }, T('skipCardName')),
+        h('div', { class: 'wtopic' }, T('skipCardTopic')),
+        h('div', { class: 'wprog' }, h('span', { class: 'wstars' }, '▶'))));
+    grid.insertBefore(skip, startEl && startEl !== tutCard && startEl !== freeCard ? startEl : tutCard.nextSibling);
+    startEl = skip;
+  }
   // the holiday season (December 1 to January 6): its three levels, first in line
   if (holidaySeason()) grid.insertBefore(holidayCard(), grid.children[1] ?? null);
   grid.append(weeklyCard(), creatorCard());
@@ -986,7 +1054,7 @@ export function worldsScreen() {
   mount(h('main', { class: 'screen' },
     topbar(T('worlds'), () => titleScreen(), h('div', { class: 'pill' }, h('span', { html: icon('star') }), ` ${got} / ${total}`)),
     strip,
-    pager([...grid.children] as HTMLElement[], 'worlds', { startAt: worldsStart() })));
+    pager([...grid.children] as HTMLElement[], 'worlds', { startAt: Math.max(0, [...grid.children].indexOf(startEl ?? tutCard)) })));
 }
 
 export function topbar(title: string, back: () => void, right?: HTMLElement) {
@@ -1050,7 +1118,10 @@ export type Special = { kind: 'flash' | 'finale' | 'holiday'; next: LevelData | 
 export function playLevel(lv: LevelData, opts: { custom?: CustomLevel; onBack?: () => void; testing?: boolean; tutorial?: boolean; special?: Special } = {}) {
   if (!opts.custom && !opts.tutorial) {
     // a family that came from a shared challenge plays the level first; the story waits for later
-    const pending = cameFromChallenge() ? [] : [lv.world === 1 ? 'prologue' : '', `w${lv.world}-in`].filter((id) => id && hasScene(id) && !store().scenes[id]);
+    // (the prologue comes first, also for a grown-up who starts further on)
+    const intro = `w${lv.world}-in`;
+    const firstIntro = lv.world === 1 || (hasScene(intro) && !store().scenes[intro]);
+    const pending = cameFromChallenge() ? [] : [firstIntro ? 'prologue' : '', intro].filter((id) => id && hasScene(id) && !store().scenes[id]);
     if (pending.length) return showScenes(pending, () => void startLevel(lv, opts));
   }
   void startLevel(lv, opts);
@@ -1087,7 +1158,7 @@ async function startLevel(lv: LevelData, opts: { custom?: CustomLevel; onBack?: 
     // the tutorial can always be skipped (e.g. kids who already know how to play)
     headerExtra: opts.tutorial ? h('button', { class: 'btn small ghost skip-tut', onclick: async () => {
       if (store().tutorialDone || await confirmBox(T('skipTutorialAsk'), T('skipTutorial'), T('keepTutorial'), 'primary')) {
-        store().tutorialDone = true; save(); worldsScreen();
+        skipTutorial(); worldsScreen();
       }
     } }, `⏭️ ${T('skipTutorial')}`) : undefined,
     expert: isExpert(),
@@ -1105,7 +1176,7 @@ async function startLevel(lv: LevelData, opts: { custom?: CustomLevel; onBack?: 
       if (custom) void editorModule().then((m) => m.noteCustomWin(custom, g.mine));
       if (opts.tutorial) {
         const first = !store().tutorialDone;
-        store().tutorialDone = true; save();
+        store().tutorialDone = true; store().tutorialSkipped = false; save();
         winModal(lv, stars, g, first ? LEVELS[0] : null, () => worldsScreen(), false, runs, false);
         return;
       }
